@@ -429,6 +429,13 @@ export async function saveStoreItemsCache(
 
 // CRM Customers
 
+/** Per-buyer aggregate produced by the CRM refresh (Customer minus identity/timestamp). */
+export interface CustomerAggregate {
+  orderCount: number;
+  firstOrderDate: string;
+  lastOrderDate: string;
+  totalsByCurrency: Record<string, number>;
+}
 function customerKey(buyerName: string): KvKey {
   return ["crm_customer", buyerName];
 }
@@ -440,6 +447,20 @@ export async function saveCustomer(customer: Customer): Promise<KvCommitResult> 
 export async function getCustomer(buyerName: string): Promise<Customer | null> {
   const result = await (await kv()).get<Customer>(customerKey(buyerName));
   return result.value;
+}
+
+export async function deleteCustomer(buyerName: string): Promise<void> {
+  await (await kv()).delete(customerKey(buyerName));
+}
+
+/** Return every saved customer record (unbounded, like listCachedOrders). */
+export async function listAllCustomers(): Promise<Customer[]> {
+  const entries = (await kv()).list<Customer>({ prefix: ["crm_customer"] });
+  const results: Customer[] = [];
+  for await (const entry of entries) {
+    results.push(entry.value);
+  }
+  return results;
 }
 
 export interface CustomerPage {
