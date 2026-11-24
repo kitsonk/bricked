@@ -33,19 +33,21 @@ test("auth: SESSION_MAX_AGE_SECONDS is 30 days", () => {
   expect(SESSION_MAX_AGE_SECONDS).toEqual(60 * 60 * 24 * 30);
 });
 
-test("getAuthConfig: returns null when any required env var is missing", () => {
+test("getAuthConfig: returns null when no auth env vars are set (auth off)", () => {
   setEnv({});
   expect(getAuthConfig()).toEqual(null);
   expect(isAuthEnabled()).toEqual(false);
+});
 
+test("getAuthConfig: throws when only some auth env vars are set (fail closed)", () => {
   setEnv({ APP_USERNAME: USERNAME, APP_PASSWORD: PASSWORD });
-  expect(getAuthConfig()).toEqual(null);
+  expect(() => getAuthConfig()).toThrow(/Partial auth config/);
 
   setEnv({ APP_USERNAME: USERNAME, SESSION_SECRET: SECRET });
-  expect(getAuthConfig()).toEqual(null);
+  expect(() => getAuthConfig()).toThrow(/Partial auth config/);
 
   setEnv({ APP_PASSWORD: PASSWORD, SESSION_SECRET: SECRET });
-  expect(getAuthConfig()).toEqual(null);
+  expect(() => getAuthConfig()).toThrow(/Partial auth config/);
 });
 
 test("getAuthConfig: returns the config when all env vars are set", () => {

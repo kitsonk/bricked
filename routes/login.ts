@@ -52,7 +52,13 @@ export async function loginPost({ request, url }: APIContext): Promise<PageResul
   const ok = verifyCredentials(submittedUsername, submittedPassword);
   if (!ok) {
     logger.info`Failed login attempt for user "${submittedUsername}"`;
-    return { kind: "data", data: { error: "Invalid username or password.", from, username: "", authDisabled: false } };
+    // 401 (not 200) so the banlist middleware counts failed logins
+    // toward its brute-force threshold.
+    return {
+      kind: "data",
+      status: 401,
+      data: { error: "Invalid username or password.", from, username: "", authDisabled: false },
+    };
   }
 
   const token = await signSession(config.username);

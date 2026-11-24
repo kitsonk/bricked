@@ -8,6 +8,7 @@ if (result.kind !== "data") {
   if (result.kind === "notFound") return new Response("Not found", { status: 404 });
   return result.response;
 }
+if (result.status) Astro.response.status = result.status;
 const { error, from, username, authDisabled } = result.data;
 ---
 <Shell>

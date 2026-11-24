@@ -1,4 +1,4 @@
-import { getCredentials, saveNotification } from "@/utils/kv.ts";
+import { getCredentials, saveNotificationIfNew } from "@/utils/kv.ts";
 import { BricklinkClient } from "@/utils/bricklink.ts";
 import type { BLNotification } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";
@@ -25,16 +25,21 @@ export async function POST(): Promise<Response> {
   }
 
   const receivedAt = new Date().toISOString();
+  // saveNotificationIfNew collapses repeat pings for the same event, so
+  // a BrickLink retry storm stores each notification once.
+  let stored = 0;
   await Promise.all(
-    notifications.map((n) =>
-      saveNotification({
+    notifications.map(async (n) => {
+      const isNew = await saveNotificationIfNew({
         ...n,
-        id: crypto.randomUUID(),
+        id: `${n.resource_type}:${n.resource_id}:${n.notification_type}`,
         receivedAt,
-      }),
-    ),
+      });
+      if (isNew) stored++;
+    }),
   );
 
-  logger.info`Persisted ${notifications.length} notification(s) from BrickLink`;
+  logger.info`Persisted ${stored} new notification(s) from BrickLink (${notifications.length} received)`;
+
   return new Response(null, { status: 204 });
 }

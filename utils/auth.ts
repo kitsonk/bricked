@@ -55,9 +55,10 @@ async function hmacSha256(key: string, data: string): Promise<Uint8Array> {
 }
 
 /**
- * Read auth configuration from the environment. Returns `null` (and logs a
- * single warning on first call) if any of APP_USERNAME, APP_PASSWORD, or
- * SESSION_SECRET are missing — in which case authentication is disabled.
+ * Read auth configuration from the environment. Returns `null` only when
+ * none of APP_USERNAME, APP_PASSWORD, SESSION_SECRET are set (auth off by
+ * explicit choice, see .env.example). When some but not all are set, throws:
+ * a half-configured secret must fail closed, never silently open the app.
  */
 export function getAuthConfig(): AuthConfig | null {
   if (cachedConfig !== undefined) {
@@ -66,10 +67,19 @@ export function getAuthConfig(): AuthConfig | null {
   const username = process.env.APP_USERNAME;
   const password = process.env.APP_PASSWORD;
   const sessionSecret = process.env.SESSION_SECRET;
-  if (!username || !password || !sessionSecret) {
-    logger.warn("APP_USERNAME, APP_PASSWORD, or SESSION_SECRET is not set — authentication is disabled.");
+  if (!username && !password && !sessionSecret) {
     cachedConfig = null;
     return null;
+  }
+  if (!username || !password || !sessionSecret) {
+    const missing = [
+      !username && "APP_USERNAME",
+      !password && "APP_PASSWORD",
+      !sessionSecret && "SESSION_SECRET",
+    ].filter(Boolean);
+    const message = `Partial auth config: ${missing.join(", ")} missing — refusing to run without login.`;
+    logger.error(message);
+    throw new Error(message);
   }
   cachedConfig = { username, password, sessionSecret };
   return cachedConfig;

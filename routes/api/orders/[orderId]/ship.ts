@@ -11,20 +11,31 @@ export async function PUT({ request, params }: APIContext): Promise<Response> {
     return Response.json({ error: "Invalid order id" }, { status: 400 });
   }
 
-  const body = await request.json();
+  let body: { dateShipped?: string; trackingNo?: string; trackingLink?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid request body" }, { status: 400 });
+  }
   const { dateShipped, trackingNo, trackingLink } = body;
   if (!dateShipped) {
     return Response.json({ error: "dateShipped is required" }, { status: 400 });
   }
+  const shippedAt = new Date(dateShipped);
+  if (Number.isNaN(shippedAt.getTime())) {
+    return Response.json({ error: "dateShipped is invalid" }, { status: 400 });
+  }
 
   try {
     const client = new BricklinkClient(creds);
-    await client.updateOrderStatus(orderId, "SHIPPED");
+    // Tracking first: if this fails the order stays unshipped. Marking
+    // shipped first would leave a shipped order with no tracking record.
     await client.updateOrderShipping(orderId, {
-      date_shipped: new Date(dateShipped).toISOString(),
+      date_shipped: shippedAt.toISOString(),
       tracking_no: trackingNo ?? "",
       tracking_link: trackingLink ?? "",
     });
+    await client.updateOrderStatus(orderId, "SHIPPED");
     return Response.json({ ok: true });
   } catch (err) {
     return Response.json({ error: String(err) }, { status: 500 });

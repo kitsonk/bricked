@@ -47,14 +47,25 @@ export async function kv(): Promise<Kv> {
   return _kv;
 }
 
-// Notifications are stored under ["notifications", <iso-timestamp>, <id>] so
-// they naturally sort chronologically when listed.
-function notificationKey(receivedAt: string, id: string): KvKey {
-  return ["notifications", receivedAt, id];
+// BrickLink notifications carry no unique ID, so the stored identity is the
+// event itself: resource type + resource ID + notification type. The same
+// event re-sent by repeated webhook pings maps to the same key and collapses.
+function notificationKey(notification: StoredNotification): KvKey {
+  return [
+    "notifications",
+    `${notification.resource_type}:${notification.resource_id}:${notification.notification_type}`,
+  ];
 }
 
-export async function saveNotification(notification: StoredNotification): Promise<KvCommitResult> {
-  return (await kv()).set(notificationKey(notification.receivedAt, notification.id), notification);
+/**
+ * Store a notification only if this exact event was never stored before.
+ * Uses an atomic check-and-set so concurrent pings cannot both write.
+ * Returns true when the notification was stored, false when it was a repeat.
+ */
+export async function saveNotificationIfNew(notification: StoredNotification): Promise<boolean> {
+  const key = notificationKey(notification);
+  const result = await (await kv()).atomic().check({ key, versionstamp: null }).set(key, notification).commit();
+  return result.ok;
 }
 
 export async function listNotifications(): Promise<StoredNotification[]> {
