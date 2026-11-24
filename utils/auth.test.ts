@@ -159,6 +159,24 @@ test("verifySession: rejects an expired token", async () => {
   expect(session).toEqual(null);
 });
 
+test("verifySession: rejects a token naming a different username (valid signature, wrong user)", async () => {
+  setEnv({ APP_USERNAME: USERNAME, APP_PASSWORD: PASSWORD, SESSION_SECRET: SECRET });
+  // signSession signs any username with the real secret; verification must
+  // still refuse it because it does not name the configured account.
+  const token = await signSession("someone-else");
+  expect(await verifySession(token)).toEqual(null);
+});
+
+test("verifySession: rejects a token with a future issue time", async () => {
+  setEnv({ APP_USERNAME: USERNAME, APP_PASSWORD: PASSWORD, SESSION_SECRET: SECRET });
+  const issuedAt = Date.now() + 60_000;
+  const body = `${USERNAME}.${issuedAt}`;
+  const bodyEncoded = base64UrlEncode(new TextEncoder().encode(body));
+  const sig = await hmacSha256Bytes(SECRET, bodyEncoded);
+  const future = `${bodyEncoded}.${base64UrlEncode(sig)}`;
+  expect(await verifySession(future)).toEqual(null);
+});
+
 test("verifySession: returns null when auth is disabled (even for valid tokens)", async () => {
   setEnv({ APP_USERNAME: USERNAME, APP_PASSWORD: PASSWORD, SESSION_SECRET: SECRET });
   const token = await signSession(USERNAME);

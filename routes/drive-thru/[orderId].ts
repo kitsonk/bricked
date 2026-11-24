@@ -29,7 +29,7 @@ export async function loadDriveThru({ params }: APIContext): Promise<PageResult<
   }
 
   const orderId = Number(params.orderId);
-  if (Number.isNaN(orderId)) {
+  if (!Number.isInteger(orderId) || orderId <= 0) {
     return {
       kind: "data",
       data: {

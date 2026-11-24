@@ -20,6 +20,9 @@ import { getLogger } from "@/utils/log.ts";
 
 const BASE_URL = "https://api.bricklink.com/api/store/v1";
 
+/** Fail a hanging upstream fast instead of holding the page (and its connection) open. */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 const ITEM_TYPE_API: Record<string, string> = {
   S: "SET",
   P: "PART",
@@ -52,7 +55,10 @@ export class BricklinkClient {
     url.search = url.search.replaceAll("%2C", ",");
     logger.debug`GET ${url.toString()}`;
     const auth = await buildOAuthHeader("GET", url, this.creds);
-    const resp = await fetch(url, { headers: { Authorization: auth } });
+    const resp = await fetch(url, {
+      headers: { Authorization: auth },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     logger.debug`GET ${url.pathname} → HTTP ${resp.status}`;
     if (!resp.ok) {
       const text = await resp.text();
@@ -110,6 +116,7 @@ export class BricklinkClient {
       method: "PUT",
       headers: { Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify({ field: "status", value: status }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (resp.status === 204) return;
     if (!resp.ok) {
@@ -132,6 +139,7 @@ export class BricklinkClient {
       method: "PUT",
       headers: { Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify(data),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!resp.ok) {
       const text = await resp.text();
@@ -208,6 +216,7 @@ export class BricklinkClient {
       method: "POST",
       headers: { Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify({ mail_me: false }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!resp.ok) {
       const text = await resp.text();

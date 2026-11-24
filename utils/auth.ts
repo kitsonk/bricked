@@ -146,9 +146,14 @@ export async function verifySession(token: string): Promise<SessionPayload | nul
   const sep = body.lastIndexOf(".");
   if (sep < 0) return null;
   const username = body.slice(0, sep);
+  // The token must name the configured account — a valid signature over any
+  // other username must not authenticate a session.
+  if (!constantTimeEqual(username, config.username)) return null;
   const issuedAtStr = body.slice(sep + 1);
   const issuedAt = Number(issuedAtStr);
   if (!Number.isFinite(issuedAt)) return null;
+  // Future issue times would make the age negative and never expire.
+  if (issuedAt > Date.now()) return null;
   if (Date.now() - issuedAt > SESSION_MAX_AGE_SECONDS * 1000) return null;
   return { username, issuedAt };
 }

@@ -21,7 +21,7 @@ export async function loadOrderDetail({ params }: APIContext): Promise<PageResul
     return { kind: "redirect", to: "/environment" };
   }
   const orderId = Number(params.id);
-  if (Number.isNaN(orderId)) {
+  if (!Number.isInteger(orderId) || orderId <= 0) {
     return { kind: "notFound" };
   }
   try {

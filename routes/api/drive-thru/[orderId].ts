@@ -9,7 +9,7 @@ export async function POST({ request, params }: APIContext): Promise<Response> {
   }
 
   const orderId = Number(params.orderId);
-  if (Number.isNaN(orderId)) {
+  if (!Number.isInteger(orderId) || orderId <= 0) {
     return Response.json({ error: "Invalid order ID" }, { status: 400 });
   }
 
