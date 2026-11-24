@@ -6,6 +6,9 @@ import { getLogger } from "@/utils/log.ts";
 
 const logger = getLogger(["bricked", "crm", "import"]);
 
+/** Refuse pathologically large uploads before buffering them into memory. */
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
 /** Parse MM/DD/YYYY → ISO 8601 date string, or return null if invalid. */
 function parseDate(value: string): string | null {
   const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -40,6 +43,9 @@ export async function POST({ request }: APIContext): Promise<Response> {
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return Response.json({ error: "Missing file field" }, { status: 400 });
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return Response.json({ error: "File exceeds the 100 MB upload limit" }, { status: 413 });
   }
 
   let text: string;

@@ -141,30 +141,49 @@ export async function recordUnauth(ip: string): Promise<RecordResult> {
   const k = counterKey(ip);
   const now = Date.now();
   const win = windowMs();
-  const current = await db.get<Counter>(k);
-  const existing = current.value;
 
-  let count: number;
-  let windowStart: number;
-  if (!existing || now - existing.windowStart >= win) {
-    count = 1;
-    windowStart = now;
-  } else {
-    count = existing.count + 1;
-    windowStart = existing.windowStart;
+  // Optimistic concurrency: read the counter, then commit the increment
+  // only if the versionstamp is unchanged. A concurrent writer makes the
+  // check fail and we retry, so simultaneous hits cannot lose increments.
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const current = await db.get<Counter>(k);
+    const existing = current.value;
+
+    let count: number;
+    let windowStart: number;
+    if (!existing || now - existing.windowStart >= win) {
+      count = 1;
+      windowStart = now;
+    } else {
+      count = existing.count + 1;
+      windowStart = existing.windowStart;
+    }
+
+    const ban = count >= threshold();
+    const op = db
+      .atomic()
+      .check({ key: k, versionstamp: current.versionstamp })
+      .set(k, { count, windowStart }, { expireIn: win });
+    if (ban) op.set(banKey(ip), true, { expireIn: ttlMs() });
+    const result = await op.commit();
+    if (!result.ok) {
+      // Jitter so contenders do not collide again in lockstep.
+      const { promise, resolve } = Promise.withResolvers<void>();
+      setTimeout(resolve, Math.random() * 5);
+      await promise;
+      continue;
+    }
+
+    if (ban) {
+      cacheSet(ip, true, ttlMs());
+      logger.warn("Banlist: banned {ip} after {count} unauth requests", { ip, count });
+      return { banned: true, count };
+    }
+
+    logger.debug("Banlist: unauth {count}/{threshold} from {ip}", { count, threshold: threshold(), ip });
+    return { banned: false, count };
   }
-
-  await db.set(k, { count, windowStart }, { expireIn: win });
-
-  if (count >= threshold()) {
-    await db.set(banKey(ip), true, { expireIn: ttlMs() });
-    cacheSet(ip, true, ttlMs());
-    logger.warn("Banlist: banned {ip} after {count} unauth requests", { ip, count });
-    return { banned: true, count };
-  }
-
-  logger.debug("Banlist: unauth {count}/{threshold} from {ip}", { count, threshold: threshold(), ip });
-  return { banned: false, count };
+  throw new Error(`Banlist: counter for ${ip} contended after 100 attempts`);
 }
 
 /** Test-only: clear KV state and in-memory caches. */

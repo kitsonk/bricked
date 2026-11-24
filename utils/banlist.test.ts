@@ -55,6 +55,16 @@ test("banlist: recordUnauth below threshold does not ban", async () => {
   expect(await isBanned("203.0.113.2")).toEqual(true);
 });
 
+test("banlist: concurrent recordUnauth calls each count exactly once", async () => {
+  await freshState();
+  setEnv({ BANLIST_THRESHOLD: "1000", BANLIST_WINDOW_MS: "60000" });
+  const results = await Promise.all(Array.from({ length: 20 }, () => recordUnauth("203.0.113.9")));
+  // With a racy read-then-write counter, hits overwrite each other and the
+  // returned counts collide or go missing. Atomically each of 1..20 appears once.
+  expect(results.map((r) => r.count).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+  expect(results.every((r) => !r.banned)).toEqual(true);
+});
+
 test("banlist: recordUnauth at threshold bans the IP", async () => {
   await freshState();
   setEnv({ BANLIST_THRESHOLD: "3", BANLIST_WINDOW_MS: "60000" });

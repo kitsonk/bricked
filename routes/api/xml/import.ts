@@ -3,12 +3,45 @@ import { parse } from "@libs/xml";
 import { getColor } from "@/utils/kv.ts";
 import type { ImportedItem, ImportedItemCondition, ImportedItemType } from "@/utils/types.ts";
 
-export async function POST({ request }: APIContext): Promise<Response> {
-  let text: string;
+/** Refuse pathologically large uploads before buffering them into memory. */
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+/**
+ * Read the request body with a hard cap: abort once more than
+ * MAX_UPLOAD_BYTES arrive, instead of buffering the whole body first
+ * (which is what request.text() would do).
+ */
+async function readBodyCapped(request: Request): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   try {
-    text = await request.text();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_UPLOAD_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+}
+
+export async function POST({ request }: APIContext): Promise<Response> {
+  let text: string | null;
+  try {
+    text = await readBodyCapped(request);
   } catch {
     return Response.json({ error: "Could not read request body" }, { status: 400 });
+  }
+  if (text === null) {
+    return Response.json({ error: "Request exceeds the 100 MB upload limit" }, { status: 413 });
   }
   if (!text.trim()) {
     return Response.json({ error: "Empty body" }, { status: 400 });
