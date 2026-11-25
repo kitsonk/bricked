@@ -1,25 +1,10 @@
 import type { APIContext } from "astro";
-import {
-  getBricklinkItemSearch,
-  getColor,
-  getCredentials,
-  getMarketplaceCache,
-  getStoreItemsCache,
-  isMarketplaceCacheFresh,
-  saveBricklinkItemSearch,
-  saveMarketplaceCache,
-  saveStoreItemsCache,
-} from "@/utils/kv.ts";
+import { getColor, getCredentials, getStoreItemsCache, saveStoreItemsCache } from "@/utils/kv.ts";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import type { BLCatalogItem, BLSubsetEntry, BricklinkSearchResult } from "@/utils/types.ts";
+import type { BLCatalogItem, BLSubsetEntry } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";
 import { MARKETPLACE_PAGE_SIZE } from "@/utils/format.ts";
-import {
-  bricklinkAjaxHeaders,
-  coalesced,
-  fetchWithBackoff,
-  isBricklinkAjaxCoolingDown,
-} from "@/utils/bricklinkAjax.ts";
+import { fetchMarketplacePage, resolveIdItem } from "@/utils/marketplace.ts";
 
 const logger = getLogger(["bricked", "marketplace"]);
 
@@ -42,33 +27,9 @@ export async function GET({ url }: APIContext): Promise<Response> {
   // list_only=true → page navigation: skip store + image fetches, return only marketplace listing data
   const listOnly = url.searchParams.get("list_only") === "true";
 
-  // Phase 5: Resolve the internal BrickLink item ID; never fail the whole
-  // request if the search endpoint is rate-limited or unreachable.
-  let searchResult: BricklinkSearchResult | null = null;
-  const cachedSearch = await getBricklinkItemSearch(itemid);
-  if (cachedSearch) {
-    searchResult = cachedSearch;
-  } else if (isBricklinkAjaxCoolingDown()) {
-    logger.debug`Search skipped for ${itemid}: bricklink ajax cooldown active`;
-  } else {
-    const searchUrl = new URL("https://www.bricklink.com/ajax/clone/search/searchproduct.ajax");
-    searchUrl.searchParams.set("q", itemid);
-    try {
-      const json = await coalesced(`search:${itemid.toLowerCase()}`, async () => {
-        const resp = await fetchWithBackoff(searchUrl, bricklinkAjaxHeaders(itemtype, itemid));
-        if (!resp.ok) throw new Error(`Search upstream HTTP ${resp.status}`);
-        return (await resp.json()) as BricklinkSearchResult;
-      });
-      if (json.returnCode === 0) {
-        await saveBricklinkItemSearch(itemid, json);
-        searchResult = json;
-      }
-    } catch (err) {
-      logger.warn`Search fetch failed for ${itemid}: ${String(err)}`;
-    }
-  }
-
-  const idItem = searchResult?.result?.typeList?.[0]?.items?.[0]?.idItem ?? null;
+  // Resolve the internal BrickLink item ID; never fail the whole request
+  // if the search endpoint is rate-limited or unreachable.
+  const { idItem } = await resolveIdItem(itemid, itemtype);
 
   const creds = getCredentials();
   const client = creds ? new BricklinkClient(creds) : null;
@@ -110,8 +71,8 @@ export async function GET({ url }: APIContext): Promise<Response> {
       ? client.getSubsets(itemtype, itemid).catch(() => [])
       : Promise.resolve([]);
 
-  // Phase 1: Marketplace listings – catch everything so a 429/403/non-ok
-  // response never bubbles up and kills the API-client data.
+  // Phase 1: Marketplace listings – the shared helper never throws, so a
+  // 429/403/non-ok upstream response cannot kill the API-client data.
   const marketplacePromise = (async () => {
     if (!idItem) {
       return {
@@ -121,63 +82,14 @@ export async function GET({ url }: APIContext): Promise<Response> {
         staleAt: null as string | null,
       };
     }
-    const cached = await getMarketplaceCache(idItem, colorIdNum, page, MARKETPLACE_LOC);
-    if (cached && isMarketplaceCacheFresh(cached.savedAt)) {
-      logger.debug`Marketplace cache hit (fresh) for ${itemid} color=${colorIdNum ?? "all"} page=${page}`;
-      return {
-        data: cached.data as Record<string, unknown>,
-        error: null as string | null,
-        stale: false,
-        staleAt: null as string | null,
-      };
-    }
-    let upstreamError: string | null = null;
-    let upstreamData: Record<string, unknown> | null = null;
-    if (isBricklinkAjaxCoolingDown()) {
-      logger.debug`Marketplace skipped for ${itemid}: bricklink ajax cooldown active`;
-      upstreamError = "BrickLink ajax endpoint cooling down; upstream skipped";
-    } else {
-      const marketplaceUrl = new URL("https://www.bricklink.com/ajax/clone/catalogifs.ajax");
-      marketplaceUrl.searchParams.set("itemid", String(idItem));
-      marketplaceUrl.searchParams.set("loc", MARKETPLACE_LOC);
-      marketplaceUrl.searchParams.set("rpp", String(MARKETPLACE_PAGE_SIZE));
-      marketplaceUrl.searchParams.set("pi", String(page));
-      if (colorIdNum !== null && colorIdNum > 0 && !Number.isNaN(colorIdNum)) {
-        marketplaceUrl.searchParams.set("color", String(colorIdNum));
-      }
-      try {
-        upstreamData = await coalesced(`marketplace:${idItem}:${colorIdNum ?? "all"}:${page}`, async () => {
-          const resp = await fetchWithBackoff(marketplaceUrl, bricklinkAjaxHeaders(itemtype, itemid));
-          if (!resp.ok) throw new Error(`Upstream HTTP ${resp.status}`);
-          return (await resp.json()) as Record<string, unknown>;
-        });
-      } catch (err) {
-        upstreamError = String(err);
-        logger.warn`Marketplace fetch failed for ${itemid}: ${upstreamError}`;
-      }
-    }
-    if (upstreamData !== null) {
-      await saveMarketplaceCache(idItem, colorIdNum, page, MARKETPLACE_LOC, upstreamData);
-      return {
-        data: upstreamData,
-        error: null as string | null,
-        stale: false,
-        staleAt: null as string | null,
-      };
-    }
-    if (cached) {
-      return {
-        data: cached.data as Record<string, unknown>,
-        error: upstreamError as string | null,
-        stale: true,
-        staleAt: cached.savedAt,
-      };
-    }
+    const result = await fetchMarketplacePage(idItem, itemtype, itemid, colorIdNum, page, MARKETPLACE_LOC);
     return {
-      data: { list: [], total_count: 0 } as Record<string, unknown>,
-      error: upstreamError as string | null,
-      stale: false,
-      staleAt: null as string | null,
+      // The helper's empty fallback carries no total_count; this endpoint's
+      // response shape always does.
+      data: { total_count: 0, ...(result.data as Record<string, unknown>) },
+      error: result.error,
+      stale: result.stale,
+      staleAt: result.staleAt,
     };
   })();
 

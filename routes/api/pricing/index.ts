@@ -1,33 +1,17 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
 import {
-  bricklinkAjaxHeaders,
-  coalesced,
-  fetchWithBackoff,
-  isBricklinkAjaxCoolingDown,
-} from "@/utils/bricklinkAjax.ts";
-import {
-  getBricklinkItemSearch,
   getColor,
   getCredentials,
-  getMarketplaceCache,
   getPriceGuideCache,
   getPricingSettings,
-  isMarketplaceCacheFresh,
   isPriceGuideCacheFresh,
-  saveBricklinkItemSearch,
-  saveMarketplaceCache,
   savePriceGuideCache,
 } from "@/utils/kv.ts";
+import { fetchMarketplacePage, resolveIdItem } from "@/utils/marketplace.ts";
 import { convertToAnalysis, median, normalizeStoreSlug, parseNativePrice, suggestPrice } from "@/utils/pricing.ts";
 import type { TierStoreInput } from "@/utils/pricing.ts";
-import type {
-  BLCatalogItem,
-  BLPriceGuide,
-  BricklinkSearchResult,
-  CatalogIfsListing,
-  PricingSettings,
-} from "@/utils/types.ts";
+import type { BLCatalogItem, BLPriceGuide, CatalogIfsListing, PricingSettings } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";
 import { MARKETPLACE_PAGE_SIZE } from "@/utils/format.ts";
 
@@ -122,42 +106,8 @@ async function fetchListingPage(
   page: number,
   loc: string,
 ): Promise<ListingPage> {
-  const cached = await getMarketplaceCache(idItem, colorId, page, loc);
-  if (cached && isMarketplaceCacheFresh(cached.savedAt)) {
-    const parsed = parseListingPage(cached.data);
-    return { ...parsed, stale: false, staleAt: null, error: null };
-  }
-
-  let upstreamError: string | null = null;
-  if (isBricklinkAjaxCoolingDown()) {
-    upstreamError = "BrickLink ajax endpoint cooling down; upstream skipped";
-  } else {
-    const url = new URL("https://www.bricklink.com/ajax/clone/catalogifs.ajax");
-    url.searchParams.set("itemid", String(idItem));
-    url.searchParams.set("rpp", String(MARKETPLACE_PAGE_SIZE));
-    url.searchParams.set("pi", String(page));
-    if (loc) url.searchParams.set("loc", loc);
-    if (colorId !== null) url.searchParams.set("color", String(colorId));
-    try {
-      const json = await coalesced(`marketplace:${idItem}:${colorId ?? "all"}:${page}:${loc}`, async () => {
-        const resp = await fetchWithBackoff(url, bricklinkAjaxHeaders(itemType, itemNo));
-        if (!resp.ok) throw new Error(`Upstream HTTP ${resp.status}`);
-        return (await resp.json()) as unknown;
-      });
-      await saveMarketplaceCache(idItem, colorId, page, loc, json);
-      const parsed = parseListingPage(json);
-      return { ...parsed, stale: false, staleAt: null, error: null };
-    } catch (err) {
-      upstreamError = String(err);
-      logger.warn`Marketplace page fetch failed for ${itemNo} page ${page}: ${upstreamError}`;
-    }
-  }
-
-  if (cached) {
-    const parsed = parseListingPage(cached.data);
-    return { ...parsed, stale: true, staleAt: cached.savedAt, error: upstreamError };
-  }
-  return { rows: [], totalCount: null, stale: false, staleAt: null, error: upstreamError };
+  const result = await fetchMarketplacePage(idItem, itemType, itemNo, colorId, page, loc);
+  return { ...parseListingPage(result.data), stale: result.stale, staleAt: result.staleAt, error: result.error };
 }
 
 async function loadPriceGuide(
@@ -207,40 +157,17 @@ async function loadPriceGuide(
   }
 }
 
-/** Resolve the internal BrickLink item ID from cache or the catalogue search endpoint. */
-async function resolveIdItem(
+/** Resolve the internal item ID, pushing a user-facing warning when unavailable. */
+async function resolveItemOrWarn(
   itemNo: string,
   itemType: string,
   warnings: string[],
 ): Promise<{ idItem: number | null; name: string | null }> {
-  const cached = await getBricklinkItemSearch(itemNo);
-  const firstItem = cached?.result?.typeList?.[0]?.items?.[0] ?? null;
-  if (firstItem) return { idItem: firstItem.idItem, name: firstItem.strItemName ?? null };
-
-  if (isBricklinkAjaxCoolingDown()) {
-    warnings.push("BrickLink catalogue search cooling down — competitor listings not refreshed");
-    return { idItem: null, name: null };
+  const resolved = await resolveIdItem(itemNo, itemType);
+  if (resolved.unavailable) {
+    warnings.push("BrickLink item lookup unavailable — competitor data may be missing");
   }
-
-  const searchUrl = new URL("https://www.bricklink.com/ajax/clone/search/searchproduct.ajax");
-  searchUrl.searchParams.set("q", itemNo);
-  try {
-    const json = await coalesced(`search:${itemNo.toLowerCase()}`, async () => {
-      const resp = await fetchWithBackoff(searchUrl, bricklinkAjaxHeaders(itemType, itemNo));
-      if (!resp.ok) throw new Error(`Search upstream HTTP ${resp.status}`);
-      return (await resp.json()) as BricklinkSearchResult;
-    });
-    if (json.returnCode === 0) {
-      await saveBricklinkItemSearch(itemNo, json);
-      const item = json.result?.typeList?.[0]?.items?.[0] ?? null;
-      return { idItem: item?.idItem ?? null, name: item?.strItemName ?? null };
-    }
-    return { idItem: null, name: null };
-  } catch (err) {
-    logger.warn`Search fetch failed for ${itemNo}: ${String(err)}`;
-    warnings.push("BrickLink item lookup failed — competitor data may be missing");
-    return { idItem: null, name: null };
-  }
+  return { idItem: resolved.idItem, name: resolved.name };
 }
 
 export async function GET({ url }: APIContext): Promise<Response> {
@@ -333,7 +260,7 @@ export async function GET({ url }: APIContext): Promise<Response> {
   const slugSet = new Set(configuredSlugs);
   if (colorId === null) warnings.push("Colour not specified — prices mix all colours");
 
-  const { idItem, name: itemName } = await resolveIdItem(itemno, itemtype, warnings);
+  const { idItem, name: itemName } = await resolveItemOrWarn(itemno, itemtype, warnings);
 
   // Phase 1: competitor listings.
   const rows: CatalogIfsListing[] = [];
