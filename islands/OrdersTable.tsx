@@ -34,7 +34,7 @@ export default function OrdersTable({
 }: {
   orders: BLOrderSummary[];
   sentOrderIds: number[];
-  messageCounts?: Record<number, number>;
+  messageCounts?: Record<number, number | null>;
   buyerOrderCounts: Record<string, number>;
   dateSort: "asc" | "desc";
 }) {
@@ -154,11 +154,17 @@ export default function OrdersTable({
                   </td>
                   {messageCounts && (
                     <td class="text-sm">
-                      {(messageCounts[order.order_id] ?? 0) > 0 && (
-                        <span class="flex items-center gap-1 text-primary">
-                          <span class="iconify lucide--message-circle size-4"></span>
-                          {messageCounts[order.order_id]}
+                      {messageCounts[order.order_id] === null ? (
+                        <span class="text-base-content/40" title="Message count unavailable">
+                          —
                         </span>
+                      ) : (
+                        (messageCounts[order.order_id] ?? 0) > 0 && (
+                          <span class="flex items-center gap-1 text-primary">
+                            <span class="iconify lucide--message-circle size-4"></span>
+                            {messageCounts[order.order_id]}
+                          </span>
+                        )
                       )}
                     </td>
                   )}

@@ -57,6 +57,14 @@ export function aggregateCustomers(orders: BLOrderSummary[]): Map<string, Custom
   return customerMap;
 }
 
+/** Run async writes in parallel batches: fast refreshes without unbounded concurrency. */
+async function writeInBatches<T>(items: T[], write: (item: T) => Promise<unknown>): Promise<void> {
+  const BATCH = 50;
+  for (let i = 0; i < items.length; i += BATCH) {
+    await Promise.all(items.slice(i, i + BATCH).map(write));
+  }
+}
+
 /**
  * Persist the aggregates, then delete saved customers that are no longer in
  * the map (e.g. their orders left the cache), so the customer list cannot
@@ -64,18 +72,11 @@ export function aggregateCustomers(orders: BLOrderSummary[]): Map<string, Custom
  */
 export async function syncCustomers(customerMap: Map<string, CustomerAggregate>): Promise<void> {
   const now = new Date().toISOString();
-  for (const [buyerName, data] of customerMap) {
-    await saveCustomer({ buyerName, ...data, updatedAt: now });
-  }
+  await writeInBatches([...customerMap], ([buyerName, data]) => saveCustomer({ buyerName, ...data, updatedAt: now }));
 
-  let removed = 0;
-  for (const saved of await listAllCustomers()) {
-    if (!customerMap.has(saved.buyerName)) {
-      await deleteCustomer(saved.buyerName);
-      removed++;
-    }
-  }
-  logger.debug`CRM sync: ${customerMap.size} customer(s) saved, ${removed} stale removed`;
+  const stale = (await listAllCustomers()).filter((saved) => !customerMap.has(saved.buyerName));
+  await writeInBatches(stale, (saved) => deleteCustomer(saved.buyerName));
+  logger.debug`CRM sync: ${customerMap.size} customer(s) saved, ${stale.length} stale removed`;
 }
 
 /**
@@ -108,15 +109,10 @@ export async function buildCrm(): Promise<void> {
   const apiOrders = [...unfiledOrders, ...filedOrders];
   logger.debug`CRM phase 1: ${apiOrders.length} order(s) fetched from API`;
 
-  let cacheUpdates = 0;
-  for (const order of apiOrders) {
-    // PURGED orders have degraded data — keep the cached version intact.
-    if (order.status !== "PURGED") {
-      await saveOrderCache(order);
-      cacheUpdates++;
-    }
-  }
-  logger.debug`CRM phase 1: ${cacheUpdates} order(s) written to cache`;
+  // PURGED orders have degraded data — keep the cached version intact.
+  const cacheable = apiOrders.filter((order) => order.status !== "PURGED");
+  await writeInBatches(cacheable, (order) => saveOrderCache(order));
+  logger.debug`CRM phase 1: ${cacheable.length} order(s) written to cache`;
 
   // ── Phase 2: aggregate customer records from the full local cache ─────────
 

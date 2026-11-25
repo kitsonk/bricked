@@ -17,7 +17,7 @@ const logger = getLogger(["bricked", "routes", "orders"]);
 export type OrdersData = {
   orders: BLOrderSummary[];
   sentOrderIds: number[];
-  messageCounts: Record<number, number>;
+  messageCounts: Record<number, number | null>;
   buyerOrderCounts: Record<string, number>;
   filter: "unfiled" | "filed";
   dateSort: "asc" | "desc";
@@ -38,7 +38,7 @@ export async function loadOrders({ url }: APIContext): Promise<PageResult<Orders
       listDriveThruSentOrderIds(),
     ]);
     logger.debug`Orders page: ${orders.length} order(s)`;
-    let messageCounts: Record<number, number> = {};
+    let messageCounts: Record<number, number | null> = {};
     if (filter === "unfiled") {
       const counts = await Promise.all(
         orders.map(async (o) => {
@@ -50,7 +50,7 @@ export async function loadOrders({ url }: APIContext): Promise<PageResult<Orders
             await saveOrderMessageCountCache(o.order_id, count);
             return [o.order_id, count] as const;
           } catch {
-            return [o.order_id, 0] as const;
+            return [o.order_id, null] as const;
           }
         }),
       );
