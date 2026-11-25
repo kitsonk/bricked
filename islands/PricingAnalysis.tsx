@@ -1,16 +1,14 @@
 import { useSignal } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import type { PricingAnalysisResponse } from "@/routes/api/pricing/index.ts";
 import { bricklinkCatalogUrl } from "@/utils/format.ts";
 import { decodeHtml } from "@/utils/html.ts";
 import type { PricingSettings } from "@/utils/types.ts";
+import { usePricingData, type Condition, type ItemType } from "@/islands/usePricingData.ts";
 
 interface PricingAnalysisProps {
   initialSettings: PricingSettings | null;
 }
-
-type ItemType = "P" | "S" | "M";
-type Condition = "N" | "U";
 
 const ITEM_TYPES: { value: ItemType; label: string }[] = [
   { value: "P", label: "Part" },
@@ -61,14 +59,13 @@ export default function PricingAnalysis({ initialSettings }: PricingAnalysisProp
   const ownQty = useSignal("1");
   const condition = useSignal<Condition>("U");
 
-  const colors = useSignal<{ color_id: number; color_name: string }[]>([]);
-  const loading = useSignal(false);
-  const error = useSignal<string | null>(null);
-  const result = useSignal<PricingAnalysisResponse | null>(null);
-
-  const priceInput = useSignal("");
-  const copied = useSignal(false);
-  const colorRequestSeq = useRef(0);
+  const { colors, loading, error, result, priceInput, copied, analyze, nudge, accept } = usePricingData(
+    itemType,
+    itemNo,
+    colorId,
+    ownQty,
+    condition,
+  );
   const imageDialogRef = useRef<HTMLDialogElement>(null);
 
   const configuredStores =
@@ -77,83 +74,6 @@ export default function PricingAnalysis({ initialSettings }: PricingAnalysisProp
       : initialSettings.tiers.premium.length +
         initialSettings.tiers.mid.length +
         initialSettings.tiers.competitive.length;
-
-  // Populate the colour selector for the item currently typed in.
-  useEffect(() => {
-    const no = itemNo.value.trim();
-    if (!no) {
-      colors.value = [];
-      return;
-    }
-    const timer = setTimeout(async () => {
-      const requestId = ++colorRequestSeq.current;
-      const params = new URLSearchParams({ itemno: no, itemtype: itemType.value, colors_only: "1" });
-      try {
-        const resp = await fetch(`/api/pricing?${params}`);
-        const json = await resp.json();
-        if (requestId !== colorRequestSeq.current) return;
-        const list: { color_id: number; color_name: string }[] = resp.ok ? (json.colors ?? []) : [];
-        colors.value = list;
-        if (colorId.value !== null && !list.some((color) => color.color_id === colorId.value)) {
-          colorId.value = null;
-        }
-      } catch {
-        if (requestId === colorRequestSeq.current) colors.value = [];
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [itemType.value, itemNo.value]);
-
-  async function analyze(e: Event) {
-    e.preventDefault();
-    const qty = Number.parseInt(ownQty.value, 10);
-    if (!Number.isInteger(qty) || qty < 1) {
-      error.value = "Enter a quantity of at least 1.";
-      return;
-    }
-    loading.value = true;
-    error.value = null;
-    copied.value = false;
-
-    const params = new URLSearchParams({
-      itemno: itemNo.value.trim(),
-      itemtype: itemType.value,
-      qty: String(qty),
-      cond: condition.value,
-    });
-    if (colorId.value !== null) params.set("color", String(colorId.value));
-
-    try {
-      const resp = await fetch(`/api/pricing?${params}`);
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
-      result.value = json as PricingAnalysisResponse;
-      priceInput.value = json.suggestion ? json.suggestion.price.toFixed(2) : "";
-    } catch (err) {
-      result.value = null;
-      error.value = err instanceof Error ? err.message : String(err);
-    } finally {
-      loading.value = false;
-    }
-  }
-
-  function nudge(delta: number) {
-    const current = Number.parseFloat(priceInput.value);
-    const next = (Number.isFinite(current) ? current : 0) + delta;
-    priceInput.value = Math.max(0.01, Math.round(next * 100) / 100).toFixed(2);
-  }
-
-  async function accept() {
-    const value = Number.parseFloat(priceInput.value);
-    if (!Number.isFinite(value)) return;
-    try {
-      await navigator.clipboard.writeText(value.toFixed(2));
-      copied.value = true;
-      setTimeout(() => (copied.value = false), 2000);
-    } catch {
-      error.value = "Clipboard access was denied — copy the price manually.";
-    }
-  }
 
   const data = result.value;
   const selectedColorName = data?.colors.find((color) => color.color_id === data.colorId)?.color_name ?? null;

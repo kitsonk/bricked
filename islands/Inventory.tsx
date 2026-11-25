@@ -2,8 +2,9 @@ import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { ConditionBadge } from "@/components/ConditionBadge.tsx";
 import { bricklinkCatalogUrl } from "@/utils/format.ts";
+import { decodeHtml } from "@/utils/html.ts";
+import { useMarketplace, type ItemType } from "@/islands/useMarketplace.ts";
 
-type ItemType = "S" | "P" | "M" | "B" | "G" | "C" | "I" | "O";
 type Condition = "N" | "U";
 
 type PendingItem = {
@@ -20,42 +21,8 @@ type PendingItem = {
   importStatus?: "warning" | "success";
 };
 
-type MarketplaceItem = {
-  strStorename: string;
-  n4SellerFeedbackScore: number;
-  n4Qty: number;
-  mInvSalePrice: string;
-  codeNew: string;
-  strDesc: string;
-};
-
-type ItemColor = {
-  color_id: number;
-  color_name: string;
-};
-
-type CatalogItem = {
-  name: string;
-  image_url: string;
-  year_released: number;
-  is_obsolete: boolean;
-};
-
-type StoreItem = {
-  invQty: number;
-  nativePrice: string;
-  invNew: string;
-  invDescription: string;
-};
-
 function formatPrice(raw: string): string {
   return raw.startsWith("AU ") ? raw.slice(3) : raw;
-}
-
-function decodeHtmlEntities(text: string): string {
-  const el = document.createElement("textarea");
-  el.innerHTML = text;
-  return el.value;
 }
 
 const ITEM_TYPES: { value: ItemType; label: string }[] = [
@@ -87,22 +54,27 @@ export default function Inventory() {
   const descCopied = useSignal(false);
   const originalItem = useSignal<PendingItem | null>(null);
 
-  const marketplaceItems = useSignal<MarketplaceItem[] | null>(null);
-  const marketplaceLoading = useSignal(false);
-  const storeLoading = useSignal(false);
-  const marketplaceError = useSignal<string | null>(null);
-  const marketplaceStale = useSignal(false);
-  const marketplaceStaleAt = useSignal<string | null>(null);
-  const marketplacePage = useSignal(1);
-  const marketplaceTotalCount = useSignal<number | null>(null);
-  const marketplacePageSize = useSignal<number>(10);
-  const itemColors = useSignal<ItemColor[]>([]);
-  const selectedColorId = useSignal<number | null>(null); // null = All
-  const catalogItem = useSignal<CatalogItem | null>(null);
-  const colorImageUrl = useSignal<string | null>(null); // overrides catalogItem.image_url for a specific color
-  const partCount = useSignal<number | null>(null);
-  const storeItems = useSignal<StoreItem[] | null>(null);
-  const storeItemId = useSignal<number | null>(null);
+  const {
+    marketplaceItems,
+    marketplaceLoading,
+    storeLoading,
+    marketplaceError,
+    marketplaceStale,
+    marketplaceStaleAt,
+    marketplacePage,
+    marketplaceTotalCount,
+    marketplacePageSize,
+    itemColors,
+    selectedColorId,
+    catalogItem,
+    colorImageUrl,
+    partCount,
+    storeItems,
+    storeItemId,
+    fetchMarketplace,
+    refreshMarketplace,
+    fetchMarketplacePage,
+  } = useMarketplace(itemId, itemType);
   const imageDialogRef = useRef<HTMLDialogElement>(null);
   const importDialogRef = useRef<HTMLDialogElement>(null);
   const importFileInputRef = useRef<HTMLInputElement>(null);
@@ -365,129 +337,6 @@ export default function Inventory() {
       copyError.value = String(err);
     } finally {
       copying.value = false;
-    }
-  }
-
-  // Initial item lookup — fetches marketplace listings and item colors together.
-  async function fetchMarketplace() {
-    const id = itemId.value.trim();
-    if (!id) return;
-    const previousColorId = selectedColorId.value;
-    marketplaceLoading.value = true;
-    storeLoading.value = true;
-    marketplaceError.value = null;
-    marketplaceStale.value = false;
-    marketplaceStaleAt.value = null;
-    marketplaceItems.value = null;
-    itemColors.value = [];
-    selectedColorId.value = null;
-    catalogItem.value = null;
-    colorImageUrl.value = null;
-    partCount.value = null;
-    storeItems.value = null;
-    storeItemId.value = null;
-    marketplacePage.value = 1;
-    marketplaceTotalCount.value = null;
-    try {
-      const url = `/api/marketplace?itemid=${encodeURIComponent(id)}&itemtype=${encodeURIComponent(
-        itemType.value,
-      )}&page=1`;
-      const resp = await fetch(url);
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
-      marketplaceItems.value = json.list ?? [];
-      marketplaceTotalCount.value = json.total_count ?? null;
-      marketplacePageSize.value = json.pageSize ?? 10;
-      marketplaceError.value = json.marketplaceError ?? null;
-      marketplaceStale.value = json.marketplaceStale ?? false;
-      marketplaceStaleAt.value = json.marketplaceStaleAt ?? null;
-      itemColors.value = json.colors ?? [];
-      catalogItem.value = json.catalogItem ?? null;
-      partCount.value = json.partCount ?? null;
-      storeItems.value = json.storeItems ?? [];
-      storeItemId.value = json.idItem ?? null;
-
-      if (previousColorId !== null && itemColors.value.some((c) => c.color_id === previousColorId)) {
-        selectedColorId.value = previousColorId;
-        await refreshMarketplace(previousColorId);
-      } else if (itemColors.value.length === 1 && itemColors.value[0].color_id !== 0) {
-        const onlyColorId = itemColors.value[0].color_id;
-        selectedColorId.value = onlyColorId;
-        await refreshMarketplace(onlyColorId);
-      }
-    } catch (err) {
-      marketplaceError.value = String(err);
-    } finally {
-      marketplaceLoading.value = false;
-      storeLoading.value = false;
-    }
-  }
-
-  // Re-fetches marketplace listings for a specific color. Skips the color/catalog lookup.
-  async function refreshMarketplace(colorId: number | null) {
-    const id = itemId.value.trim();
-    if (!id) return;
-    marketplaceLoading.value = true;
-    storeLoading.value = true;
-    marketplaceError.value = null;
-    marketplaceStale.value = false;
-    marketplaceStaleAt.value = null;
-    marketplaceItems.value = null;
-    storeItems.value = null;
-    marketplacePage.value = 1;
-    marketplaceTotalCount.value = null;
-    // Selecting "All" restores the original catalog image immediately.
-    if (colorId === null) colorImageUrl.value = null;
-    try {
-      const colorParam = colorId !== null ? String(colorId) : "all";
-      const url = `/api/marketplace?itemid=${encodeURIComponent(id)}&itemtype=${encodeURIComponent(
-        itemType.value,
-      )}&colorid=${colorParam}&page=1`;
-      const resp = await fetch(url);
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
-      marketplaceItems.value = json.list ?? [];
-      marketplaceTotalCount.value = json.total_count ?? null;
-      marketplacePageSize.value = json.pageSize ?? 10;
-      marketplaceError.value = json.marketplaceError ?? null;
-      marketplaceStale.value = json.marketplaceStale ?? false;
-      marketplaceStaleAt.value = json.marketplaceStaleAt ?? null;
-      storeItems.value = json.storeItems ?? [];
-      if (json.imageUrl) colorImageUrl.value = json.imageUrl;
-    } catch (err) {
-      marketplaceError.value = String(err);
-    } finally {
-      marketplaceLoading.value = false;
-      storeLoading.value = false;
-    }
-  }
-
-  async function fetchMarketplacePage(page: number) {
-    const id = itemId.value.trim();
-    if (!id) return;
-    marketplaceLoading.value = true;
-    marketplaceError.value = null;
-    marketplaceStale.value = false;
-    marketplaceStaleAt.value = null;
-    try {
-      const colorParam = selectedColorId.value !== null ? `&colorid=${selectedColorId.value}` : "&colorid=all";
-      const url = `/api/marketplace?itemid=${encodeURIComponent(id)}&itemtype=${encodeURIComponent(
-        itemType.value,
-      )}${colorParam}&page=${page}&list_only=true`;
-      const resp = await fetch(url);
-      const json = await resp.json();
-      if (!resp.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
-      marketplaceItems.value = json.list ?? [];
-      marketplaceTotalCount.value = json.total_count ?? null;
-      marketplacePageSize.value = json.pageSize ?? 10;
-      marketplaceError.value = json.marketplaceError ?? null;
-      marketplaceStale.value = json.marketplaceStale ?? false;
-      marketplaceStaleAt.value = json.marketplaceStaleAt ?? null;
-      marketplacePage.value = page;
-    } catch (err) {
-      marketplaceError.value = String(err);
-    } finally {
-      marketplaceLoading.value = false;
     }
   }
 
@@ -849,7 +698,7 @@ export default function Inventory() {
                 >
                   <img
                     src={`https:${colorImageUrl.value ?? catalogItem.value.image_url}`}
-                    alt={decodeHtmlEntities(catalogItem.value.name)}
+                    alt={decodeHtml(catalogItem.value.name)}
                     class="w-24 h-24 object-contain rounded-box bg-base-200"
                   />
                   <div class="absolute inset-0 rounded-box bg-base-content/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -865,7 +714,7 @@ export default function Inventory() {
                         rel="noopener noreferrer"
                         class="link link-hover inline-flex items-center gap-1"
                       >
-                        {decodeHtmlEntities(catalogItem.value.name)}
+                        {decodeHtml(catalogItem.value.name)}
                         <span class="iconify lucide--external-link size-3.5 shrink-0"></span>
                       </a>
                     </h3>
@@ -1139,10 +988,10 @@ export default function Inventory() {
             </form>
             <img
               src={`https:${colorImageUrl.value ?? catalogItem.value.image_url}`}
-              alt={decodeHtmlEntities(catalogItem.value.name)}
+              alt={decodeHtml(catalogItem.value.name)}
               class="max-w-full max-h-[70vh] object-contain"
             />
-            <p class="mt-3 text-sm font-medium text-center">{decodeHtmlEntities(catalogItem.value.name)}</p>
+            <p class="mt-3 text-sm font-medium text-center">{decodeHtml(catalogItem.value.name)}</p>
           </div>
           <form method="dialog" class="modal-backdrop">
             <button type="submit">close</button>
