@@ -9,7 +9,7 @@ server; Preact islands hydrate the interactive tables and forms.
 | -------------- | ---------------------------------------------------------------------------------------------- |
 | `src/pages/`   | Astro file-based routing: `*.astro` page templates and `api/**.ts` endpoint re-exports.        |
 | `src/layouts/` | `Shell.astro` (the HTML document) and `Frame.astro` (the app chrome: sidebar, topbar, footer). |
-|`src/`|`middleware.ts` (request pipeline), `env.d.ts` (`App.Locals`).|
+| `src/`         | `middleware.ts` (request pipeline), `env.d.ts` (`App.Locals`).                                 |
 | `routes/`      | Page and API logic — loaders that the `src/pages/` templates call, plus the API handlers.      |
 | `islands/`     | Interactive client-side components. Each one is used from exactly one `.astro` file or layout. |
 | `components/`  | Shared server-rendered Preact components that hydrate no island of their own.                  |

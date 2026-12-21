@@ -7,7 +7,7 @@ interactive tables and forms).
 
 ### Local Development
 
-Install Node 22.9 or newer (the production host runs Node 26 LTS) and [pnpm](https://pnpm.io):
+Install Node 22.23.4 or newer (the production host runs Node 26 LTS) and [pnpm](https://pnpm.io):
 
 ```sh
 corepack enable pnpm
@@ -103,8 +103,8 @@ deno run -A --unstable-kv scripts/kv-export.ts ./kv.sqlite3 export.ndjson
 typed `{ type, value }` encoding preserves bigint, `Uint8Array`, `Date` and `KvU64` values that plain JSON would lose.
 
 Import the resulting file through **Admin → Restore Backup** (`/admin/restore`), which uploads it to
-`POST /api/admin/restore` and writes it back with `importEntries`. Existing keys are skipped unless *Overwrite existing
-keys* is ticked, and a malformed record is counted and skipped rather than aborting the whole import.
+`POST /api/admin/restore` and writes it back with `importEntries`. Existing keys are skipped unless _Overwrite existing
+keys_ is ticked, and a malformed record is counted and skipped rather than aborting the whole import.
 
 ### Other Commands
 
