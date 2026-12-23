@@ -87,10 +87,10 @@ Copy `.env.example` to `.env` and fill in your BrickLink API credentials before 
   `security.checkOrigin`, which refuses the literal origin `null` that some browsers send for a same-origin navigation.
   Its `Origin` fallback compares against `Astro.url.origin`, which is why `security.allowedDomains: [{}]` is set — the
   node adapter otherwise ignores `Host` and pins that origin to `localhost:<port>`.
-- **Persistence**: Deno KV (`utils/kv.ts`) stores BrickLink credentials and configuration. It is opened through the
-  `@deno/kv` npm package's SQLite backend — `KV_PATH` (default `kv.sqlite3`, relative to the working directory) — and
-  `kv()` installs a minimal `globalThis.Deno` shim carrying only `Deno.KvU64` and `Deno.Kv`, which is what
-  `@kitsonk/logtape-kv-sink` and `@kitsonk/kv-toolbox` evaluate.
+- **Persistence**: `node:sqlite` + `drizzle-orm` store domain tables, settings, caches, logs and bans in `DB_PATH`
+  (default `kv.sqlite3`, relative to the working directory; `KV_PATH` is a fallback). `utils/db.ts` opens a singleton,
+  applies `drizzle/` migrations, and imports then drops legacy Deno KV tables on first open. BrickLink credentials stay
+  in `process.env` via `utils/credentials.ts`.
 - **Cron**: the two daily refreshes are registered from `src/middleware.ts` behind a `globalThis` guard, because Vite
   re-evaluates that module on every HMR update. They use `node-cron` with an explicit `timezone: "UTC"` (the schedules
   were UTC under `Deno.cron`; node-cron defaults to local time). `utils/log.ts` is guarded the same way.

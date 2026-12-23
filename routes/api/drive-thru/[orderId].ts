@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials, getDriveThruTemplate, recordDriveThruSent } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getDriveThruTemplate, recordDriveThruSent } from "@/utils/db/driveThru.ts";
 
 export async function POST({ request, params }: APIContext): Promise<Response> {
   const creds = getCredentials();

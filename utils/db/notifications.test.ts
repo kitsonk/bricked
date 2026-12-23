@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { saveNotificationIfNew } from "@/utils/kv.ts";
+import { saveNotificationIfNew } from "@/utils/db/notifications.ts";
 import type { StoredNotification } from "@/utils/types.ts";
 
-// Random per run and distinct per test so the shared test KV file never
+// Random per run and distinct per test so the shared test database never
 // carries state between runs or between tests.
 function notification(resourceId: number, receivedAt: string): StoredNotification {
   return {

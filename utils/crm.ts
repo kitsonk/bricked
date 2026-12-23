@@ -1,7 +1,7 @@
 import { BricklinkClient } from "@/utils/bricklink.ts";
+import { getCredentials } from "@/utils/credentials.ts";
 import {
   deleteCustomer,
-  getCredentials,
   listAllCustomers,
   listCachedOrders,
   saveBuyerIndex,
@@ -9,7 +9,7 @@ import {
   saveCustomer,
   saveOrderCache,
   type CustomerAggregate,
-} from "@/utils/kv.ts";
+} from "@/utils/db/customers.ts";
 import { FILED_STATUSES } from "@/utils/types.ts";
 import type { BLOrderSummary } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";

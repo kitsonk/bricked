@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { savePackageType } from "@/utils/kv.ts";
+import { savePackageType } from "@/utils/db/packageTypes.ts";
 import type { PackageType } from "@/utils/types.ts";
 
 export async function POST({ request }: APIContext): Promise<Response> {

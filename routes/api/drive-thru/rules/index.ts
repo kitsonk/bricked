@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { listTemplateRules, saveTemplateRule } from "@/utils/kv.ts";
+import { listTemplateRules, saveTemplateRule } from "@/utils/db/driveThru.ts";
 import type { TemplateRule } from "@/utils/types.ts";
 
 export async function GET(): Promise<Response> {

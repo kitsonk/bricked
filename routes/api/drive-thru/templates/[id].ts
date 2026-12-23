@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { deleteDriveThruTemplate, getDriveThruTemplate, saveDriveThruTemplate } from "@/utils/kv.ts";
+import { deleteDriveThruTemplate, getDriveThruTemplate, saveDriveThruTemplate } from "@/utils/db/driveThru.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {
   const id = params.id ?? "";

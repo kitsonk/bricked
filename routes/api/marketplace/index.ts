@@ -1,5 +1,7 @@
 import type { APIContext } from "astro";
-import { getColor, getCredentials, getStoreItemsCache, saveStoreItemsCache } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getStoreItemsCache, saveStoreItemsCache } from "@/utils/db/cache.ts";
+import { getColor } from "@/utils/db/catalog.ts";
 import { BricklinkClient } from "@/utils/bricklink.ts";
 import type { BLCatalogItem, BLSubsetEntry } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";

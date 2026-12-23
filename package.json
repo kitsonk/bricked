@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env node_modules/astro/bin/astro.mjs dev",
+    "db:generate": "drizzle-kit generate",
     "build": "astro build",
     "start": "node --env-file-if-exists=.env dist/server/entry.mjs",
     "check": "biome check . && tsc --noEmit",
@@ -21,11 +22,8 @@
     "@astrojs/node": "^11.2.1",
     "@astrojs/preact": "^6.1.7",
     "@blaze/human-readable-timestamp": "npm:@jsr/blaze__human-readable-timestamp@^1.0.0",
-    "@deno/kv": "^0.14.2",
-    "@deno/kv-utils": "npm:@jsr/deno__kv-utils@^0.1.4",
     "@iconify-json/lucide": "^1.2.168",
     "@iconify/tailwind4": "^1.2.3",
-    "@kitsonk/logtape-kv-sink": "npm:@jsr/kitsonk__logtape-kv-sink@^0.2.1",
     "@libs/xml": "npm:@jsr/libs__xml@^8.0.1",
     "@logtape/logtape": "^2.4.3",
     "@preact/signals": "^2.12.0",
@@ -34,6 +32,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "daisyui": "^5.8.3",
+    "drizzle-orm": "1.0.0-rc.6",
     "node-cron": "^4.6.0",
     "preact": "^11.3.0",
     "tailwindcss": "^4.3.5",
@@ -42,6 +41,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@types/node": "^26.6.12",
+    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

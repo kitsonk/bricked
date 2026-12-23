@@ -1,6 +1,6 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
 import { patchOrderShipping } from "@/utils/orders.ts";
 
 export async function GET({ params }: APIContext): Promise<Response> {

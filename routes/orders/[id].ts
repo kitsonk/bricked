@@ -1,6 +1,8 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials, getCustomer, getShippingMethodEnrichment, getShippingOverride } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getCustomer } from "@/utils/db/customers.ts";
+import { getShippingMethodEnrichment, getShippingOverride } from "@/utils/db/shipping.ts";
 import type { BLOrder, BLOrderItem, BLOrderMessage, Customer } from "@/utils/types.ts";
 import { patchOrderShipping } from "@/utils/orders.ts";
 import type { PageResult } from "@/routes/pageResult.ts";

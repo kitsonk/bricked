@@ -1,5 +1,5 @@
 import { refreshColors } from "@/utils/colors.ts";
-import { getColorsMeta, listColors } from "@/utils/kv.ts";
+import { getColorsMeta, listColors } from "@/utils/db/catalog.ts";
 
 export async function POST(): Promise<Response> {
   try {

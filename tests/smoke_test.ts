@@ -35,7 +35,6 @@ const PAGE_ROUTES = [
   { path: "/", marker: "BrickLink store management", islands: 1 },
   { path: "/environment", marker: "BrickLink API Credentials", islands: 1 },
   { path: "/admin/changelog", marker: "collapse collapse-arrow", islands: 1 },
-  { path: "/admin/restore", marker: "Import NDJSON Export", islands: 2 },
   { path: "/colors", marker: 'component-url="/_astro/Colors.', islands: 2 },
   { path: "/configuration", marker: ">Sender Address<", islands: 3 },
   { path: "/pricing", marker: "Pricing Analysis", islands: 2 },
@@ -95,8 +94,8 @@ async function startServer(env: Record<string, string>, kvPath: string): Promise
     env: {
       PORT: String(port),
       HOST: "127.0.0.1",
-      // Never let the suite touch the developer's real KV database.
-      KV_PATH: join(kvPath, "kv.sqlite3"),
+      // Never let the suite touch the developer's real database.
+      DB_PATH: join(kvPath, "kv.sqlite3"),
       LOG_LEVEL: "error",
       ...DUMMY_BRICKLINK,
       ...env,

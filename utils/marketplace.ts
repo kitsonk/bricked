@@ -4,7 +4,7 @@ import {
   isMarketplaceCacheFresh,
   saveBricklinkItemSearch,
   saveMarketplaceCache,
-} from "@/utils/kv.ts";
+} from "@/utils/db/cache.ts";
 import {
   bricklinkAjaxHeaders,
   coalesced,

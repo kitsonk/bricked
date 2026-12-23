@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { parse } from "@std/csv";
-import { getCredentials, saveOrderCache } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { saveOrderCache } from "@/utils/db/customers.ts";
 import type { BLOrderSummary, ImportResult } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";
 

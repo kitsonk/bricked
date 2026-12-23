@@ -1,4 +1,4 @@
-import { getCredentials } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
 import { buildCrm } from "@/utils/crm.ts";
 
 export async function POST(): Promise<Response> {

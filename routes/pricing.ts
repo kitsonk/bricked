@@ -1,4 +1,4 @@
-import { getPricingSettings } from "@/utils/kv.ts";
+import { getPricingSettings } from "@/utils/db/config.ts";
 import type { PricingSettings } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

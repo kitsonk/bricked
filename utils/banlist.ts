@@ -1,5 +1,6 @@
-import type { KvKey } from "@deno/kv";
-import { kv } from "@/utils/kv.ts";
+import { eq } from "drizzle-orm";
+import { db } from "@/utils/db.ts";
+import { banCounters, bans } from "@/utils/db/schema.ts";
 import { getLogger } from "@/utils/log.ts";
 
 const logger = getLogger(["bricked", "banlist"]);
@@ -80,19 +81,6 @@ function cacheSet(ip: string, banned: boolean, ttl: number): void {
   cache.set(ip, { banned, expiresAt: Date.now() + ttl });
 }
 
-function banKey(ip: string): KvKey {
-  return ["banlist", ip];
-}
-
-function counterKey(ip: string): KvKey {
-  return ["banlist_counter", ip];
-}
-
-interface Counter {
-  count: number;
-  windowStart: number;
-}
-
 export function getClientIp(req: Request, clientAddress?: string | null): string | null {
   if (trustForwardedFor()) {
     const xff = req.headers.get("x-forwarded-for");
@@ -113,9 +101,8 @@ export function getClientIp(req: Request, clientAddress?: string | null): string
 export async function isBanned(ip: string): Promise<boolean> {
   const cached = cacheGet(ip);
   if (cached) return cached.banned;
-  const db = await kv();
-  const result = await db.get<true>(banKey(ip));
-  const banned = result.value === true;
+  const row = db().select({ expiresAt: bans.expiresAt }).from(bans).where(eq(bans.ip, ip)).get();
+  const banned = row !== undefined && row.expiresAt > Date.now();
   cacheSet(ip, banned, banned ? ttlMs() : cacheNegativeTtlMs);
   return banned;
 }
@@ -130,71 +117,56 @@ export interface RecordResult {
 /**
  * Record an unauthenticated request from the given IP. Returns whether this
  * call pushed the IP over the threshold into a ban. Idempotent: a no-op if
- * the IP is already banned (no extra KV writes).
+ * the IP is already banned (no extra writes).
  */
 export async function recordUnauth(ip: string): Promise<RecordResult> {
   if (await isBanned(ip)) {
     return { banned: true, count: -1 };
   }
 
-  const db = await kv();
-  const k = counterKey(ip);
   const now = Date.now();
   const win = windowMs();
 
-  // Optimistic concurrency: read the counter, then commit the increment
-  // only if the versionstamp is unchanged. A concurrent writer makes the
-  // check fail and we retry, so simultaneous hits cannot lose increments.
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const current = await db.get<Counter>(k);
-    const existing = current.value;
+  // Synchronous immediate transaction so concurrent requests count exactly once.
+  const { ban, count } = db().transaction(
+    (tx) => {
+      const row = tx.select().from(banCounters).where(eq(banCounters.ip, ip)).get();
+      const live = row !== undefined && row.expiresAt > now && now - row.windowStart < win;
+      const count = live ? row.count + 1 : 1;
+      const windowStart = live ? row.windowStart : now;
+      const expiresAt = now + win;
+      tx.insert(banCounters)
+        .values({ ip, count, windowStart, expiresAt })
+        .onConflictDoUpdate({ target: banCounters.ip, set: { count, windowStart, expiresAt } })
+        .run();
 
-    let count: number;
-    let windowStart: number;
-    if (!existing || now - existing.windowStart >= win) {
-      count = 1;
-      windowStart = now;
-    } else {
-      count = existing.count + 1;
-      windowStart = existing.windowStart;
-    }
+      const ban = count >= threshold();
+      if (ban) {
+        const banExpiresAt = now + ttlMs();
+        tx.insert(bans)
+          .values({ ip, expiresAt: banExpiresAt })
+          .onConflictDoUpdate({ target: bans.ip, set: { expiresAt: banExpiresAt } })
+          .run();
+      }
+      return { ban, count };
+    },
+    { behavior: "immediate" },
+  );
 
-    const ban = count >= threshold();
-    const op = db
-      .atomic()
-      .check({ key: k, versionstamp: current.versionstamp })
-      .set(k, { count, windowStart }, { expireIn: win });
-    if (ban) op.set(banKey(ip), true, { expireIn: ttlMs() });
-    const result = await op.commit();
-    if (!result.ok) {
-      // Jitter so contenders do not collide again in lockstep.
-      const { promise, resolve } = Promise.withResolvers<void>();
-      setTimeout(resolve, Math.random() * 5);
-      await promise;
-      continue;
-    }
-
-    if (ban) {
-      cacheSet(ip, true, ttlMs());
-      logger.warn("Banlist: banned {ip} after {count} unauth requests", { ip, count });
-      return { banned: true, count };
-    }
-
-    logger.debug("Banlist: unauth {count}/{threshold} from {ip}", { count, threshold: threshold(), ip });
-    return { banned: false, count };
+  if (ban) {
+    cacheSet(ip, true, ttlMs());
+    logger.warn("Banlist: banned {ip} after {count} unauth requests", { ip, count });
+    return { banned: true, count };
   }
-  throw new Error(`Banlist: counter for ${ip} contended after 100 attempts`);
+
+  logger.debug("Banlist: unauth {count}/{threshold} from {ip}", { count, threshold: threshold(), ip });
+  return { banned: false, count };
 }
 
-/** Test-only: clear KV state and in-memory caches. */
+/** Test-only: clear database state and in-memory caches. */
 export async function _resetBanlistForTesting(): Promise<void> {
-  const db = await kv();
-  for await (const entry of db.list({ prefix: ["banlist"] })) {
-    await db.delete(entry.key);
-  }
-  for await (const entry of db.list({ prefix: ["banlist_counter"] })) {
-    await db.delete(entry.key);
-  }
+  db().delete(bans).run();
+  db().delete(banCounters).run();
   cache.clear();
 }
 

@@ -1,5 +1,6 @@
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getBuyerIndex, getCredentials } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getBuyerIndex } from "@/utils/db/customers.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 
 export type HomeData = {

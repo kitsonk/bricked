@@ -6,6 +6,7 @@ import { auth } from "@/middleware/auth.ts";
 import { originCheck } from "@/middleware/originCheck.ts";
 import { buildCrm } from "@/utils/crm.ts";
 import { refreshColors } from "@/utils/colors.ts";
+import { pruneExpired } from "@/utils/db.ts";
 import { getLogger } from "@/utils/log.ts";
 
 const logger = getLogger(["bricked", "middleware"]);
@@ -28,6 +29,15 @@ function registerCron(name: string, spec: string, fn: () => Promise<void>): void
   // node-cron defaults to the host timezone; the old Deno.cron schedules were UTC, so pin it.
   cron.schedule(spec, fn, { timezone: "UTC" });
 }
+
+// Delete expired cache, ban, and counter rows so the database file stays bounded.
+registerCron("prune-expired", "0 * * * *", async () => {
+  try {
+    pruneExpired();
+  } catch (err) {
+    logger.error`Cron: expired-row cleanup failed: ${err}`;
+  }
+});
 
 // Refresh the CRM database once every 24 hours.
 registerCron("crm-refresh", "0 0 * * *", async () => {

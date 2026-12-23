@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { getPricingSettings, savePricingSettings } from "@/utils/kv.ts";
+import { getPricingSettings, savePricingSettings } from "@/utils/db/config.ts";
 import { DEFAULT_FX_RATES, normalizeStoreSlug } from "@/utils/pricing.ts";
 import type { PricingSettings } from "@/utils/types.ts";
 

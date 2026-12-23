@@ -1,4 +1,4 @@
-import { listPackageTypes } from "@/utils/kv.ts";
+import { listPackageTypes } from "@/utils/db/packageTypes.ts";
 import type { PackageType } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

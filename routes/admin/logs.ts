@@ -1,18 +1,9 @@
 import type { APIContext } from "astro";
-import { kv } from "@/utils/kv.ts";
-import { listLogRecords } from "@kitsonk/logtape-kv-sink";
-import type { LogLevel, LogRecord } from "@logtape/logtape";
+import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import type { LogLevel } from "@logtape/logtape";
 import type { PageResult } from "@/routes/pageResult.ts";
-
-/**
- * `@kitsonk/logtape-kv-sink`'s generated declaration makes `AsyncLogRecordIterator` extend the bare
- * `AsyncIterator` interface, which carries no `[Symbol.asyncIterator]`. The class does implement it
- * at runtime, so restate the shape it actually has.
- */
-type LogRecordIterator = AsyncIterable<LogRecord> & {
-  next(): Promise<IteratorResult<LogRecord, undefined>>;
-  readonly cursor: string;
-};
+import { db } from "@/utils/db.ts";
+import { logRecords } from "@/utils/db/schema.ts";
 
 const PAGE_SIZE = 20;
 const ALL_LEVELS: LogLevel[] = ["trace", "debug", "info", "warning", "error", "fatal"];
@@ -34,30 +25,56 @@ export type LogsData = {
   levels: LogLevel[];
 };
 
+function decodeLogCursor(cursor?: string): { timestamp: number; sequence: number } | null {
+  if (!cursor) return null;
+  const match = /^(\d+):(\d+)$/.exec(cursor);
+  if (!match) return null;
+  return { timestamp: Number(match[1]), sequence: Number(match[2]) };
+}
+
 export async function loadLogs({ url }: APIContext): Promise<PageResult<LogsData>> {
   const cursor = url.searchParams.get("cursor") ?? undefined;
   const history = url.searchParams.getAll("history");
   const selectedLevels = url.searchParams.getAll("level") as LogLevel[];
   const levels = selectedLevels.length > 0 ? selectedLevels : [...ALL_LEVELS];
 
-  const iter = listLogRecords(kv(), {
-    limit: PAGE_SIZE,
-    cursor,
-    level: levels.length === ALL_LEVELS.length ? [] : levels,
-  }) as LogRecordIterator;
-  const entries: SerializedLogEntry[] = [];
-  for await (const record of iter) {
-    entries.push({
-      timestamp: record.timestamp,
-      level: record.level,
-      category: [...record.category],
-      message: record.message.map(String).join(""),
-    });
+  const conditions = [];
+  if (levels.length < ALL_LEVELS.length) conditions.push(inArray(logRecords.level, levels));
+  const decoded = decodeLogCursor(cursor);
+  if (decoded) {
+    conditions.push(
+      or(
+        lt(logRecords.timestamp, decoded.timestamp),
+        and(eq(logRecords.timestamp, decoded.timestamp), lt(logRecords.sequence, decoded.sequence)),
+      ),
+    );
   }
 
+  const rows = db()
+    .select({
+      timestamp: logRecords.timestamp,
+      sequence: logRecords.sequence,
+      level: logRecords.level,
+      category: logRecords.category,
+      message: logRecords.message,
+    })
+    .from(logRecords)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(logRecords.timestamp), desc(logRecords.sequence))
+    .limit(PAGE_SIZE)
+    .all();
+
+  const entries: SerializedLogEntry[] = rows.map((row) => ({
+    timestamp: row.timestamp,
+    level: row.level,
+    category: [...row.category],
+    message: row.message,
+  }));
+
   let nextCursor: string | null = null;
-  if (entries.length === PAGE_SIZE) {
-    nextCursor = iter.cursor;
+  if (rows.length === PAGE_SIZE) {
+    const last = rows[rows.length - 1];
+    nextCursor = `${last.timestamp}:${last.sequence}`;
   }
 
   return { kind: "data", data: { entries, nextCursor, currentCursor: cursor ?? null, history, levels } };

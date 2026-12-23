@@ -58,11 +58,11 @@ The app is built with `pnpm build` into `dist/`, and served by `@astrojs/node`'s
 `dist/server/entry.mjs`, which serves `dist/client` first and falls through to the SSR handler. It reads three optional
 environment variables:
 
-| Variable  | Default      | Purpose                                  |
-| --------- | ------------ | ---------------------------------------- |
-| `PORT`    | `8000`       | TCP port to listen on                    |
-| `HOST`    | `0.0.0.0`    | Interface to bind                        |
-| `KV_PATH` | `kv.sqlite3` | Path to the Deno KV SQLite database file |
+| Variable  | Default      | Purpose                          |
+| --------- | ------------ | -------------------------------- |
+| `PORT`    | `8000`       | TCP port to listen on            |
+| `HOST`    | `0.0.0.0`    | Interface to bind                |
+| `DB_PATH` | `kv.sqlite3` | Path to the SQLite database file |
 
 Run it directly with:
 
@@ -85,26 +85,8 @@ the service listens on the default `8000` — the port Tailscale forwards. Run `
 unit, and note that `dist/server/entry.mjs` is a build artefact, so `pnpm build` must run on the host before the service
 will boot.
 
-The KV database is a plain SQLite file (`kv.sqlite3` under the working directory by default). It is byte-compatible with
-databases Deno itself created, so an existing store can be copied into place before the first Node boot.
-
-### Migrating Data From a Deno Store
-
-The `@deno/kv` bridge reads most values from a database Deno wrote, but its deserialiser is not compatible with every
-value a Deno runtime serialised — pointing the Node app at the live Deno store surfaced errors on some records. When a
-direct copy does not work, transfer the data through a Deno runtime instead, which reads its own store natively:
-
-```sh
-# Requires Deno. `target` is a local SQLite path or a remote KV URL (see DENO_KV_ACCESS_TOKEN).
-deno run -A --unstable-kv scripts/kv-export.ts ./kv.sqlite3 export.ndjson
-```
-
-`scripts/kv-export.ts` writes every entry as newline-delimited JSON using `exportEntries` from `@deno/kv-utils`; the
-typed `{ type, value }` encoding preserves bigint, `Uint8Array`, `Date` and `KvU64` values that plain JSON would lose.
-
-Import the resulting file through **Admin → Restore Backup** (`/admin/restore`), which uploads it to
-`POST /api/admin/restore` and writes it back with `importEntries`. Existing keys are skipped unless _Overwrite existing
-keys_ is ticked, and a malformed record is counted and skipped rather than aborting the whole import.
+The database is a plain SQLite file (`kv.sqlite3` under the working directory by default). On first open, any legacy
+Deno KV tables in that file are imported into the Drizzle tables and then dropped; back the file up before upgrading.
 
 ### Other Commands
 

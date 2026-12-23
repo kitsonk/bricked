@@ -1,4 +1,5 @@
-import { getCredentials, saveNotificationIfNew } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { saveNotificationIfNew } from "@/utils/db/notifications.ts";
 import { BricklinkClient } from "@/utils/bricklink.ts";
 import type { BLNotification } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";

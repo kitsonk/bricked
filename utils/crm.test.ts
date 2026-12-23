@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { aggregateCustomers, syncCustomers } from "@/utils/crm.ts";
-import { getCustomer, saveCustomer } from "@/utils/kv.ts";
+import { getCustomer, saveCustomer } from "@/utils/db/customers.ts";
 import type { BLOrderSummary } from "@/utils/types.ts";
 
 // Random per run so the shared test KV file never carries state between runs.

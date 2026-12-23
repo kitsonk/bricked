@@ -1,11 +1,8 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import {
-  getCredentials,
-  getOrderMessageCountCache,
-  listCachedOrdersByBuyer,
-  saveOrderMessageCountCache,
-} from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getOrderMessageCountCache, saveOrderMessageCountCache } from "@/utils/db/cache.ts";
+import { listCachedOrdersByBuyer } from "@/utils/db/customers.ts";
 import type { BLMemberRating, BLOrderSummary } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

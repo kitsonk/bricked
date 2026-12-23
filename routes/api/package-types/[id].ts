@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { deletePackageType, getPackageType, savePackageType } from "@/utils/kv.ts";
+import { deletePackageType, getPackageType, savePackageType } from "@/utils/db/packageTypes.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {
   const id = params.id ?? "";

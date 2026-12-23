@@ -1,4 +1,4 @@
-import { getPricingSettings, getSenderAddress } from "@/utils/kv.ts";
+import { getPricingSettings, getSenderAddress } from "@/utils/db/config.ts";
 import type { AusPostAddress, PricingSettings } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

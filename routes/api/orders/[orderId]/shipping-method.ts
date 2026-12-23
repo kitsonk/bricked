@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { saveShippingOverride } from "@/utils/kv.ts";
+import { saveShippingOverride } from "@/utils/db/shipping.ts";
 import type { LocalShippingOverride } from "@/utils/types.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {

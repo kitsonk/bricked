@@ -10,28 +10,19 @@ importers:
     dependencies:
       '@astrojs/node':
         specifier: ^11.2.1
-        version: 11.2.1(astro@7.5.2(@deno/kv@0.14.2)(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+        version: 11.2.1(astro@7.5.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@astrojs/preact':
         specifier: ^6.1.7
         version: 6.1.7(@babel/core@7.29.21)(preact@11.3.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       '@blaze/human-readable-timestamp':
         specifier: npm:@jsr/blaze__human-readable-timestamp@^1.0.0
         version: '@jsr/blaze__human-readable-timestamp@1.0.0'
-      '@deno/kv':
-        specifier: ^0.14.2
-        version: 0.14.2
-      '@deno/kv-utils':
-        specifier: npm:@jsr/deno__kv-utils@^0.1.4
-        version: '@jsr/deno__kv-utils@0.1.4'
       '@iconify-json/lucide':
         specifier: ^1.2.168
         version: 1.2.168
       '@iconify/tailwind4':
         specifier: ^1.2.3
         version: 1.2.3(tailwindcss@4.3.5)
-      '@kitsonk/logtape-kv-sink':
-        specifier: npm:@jsr/kitsonk__logtape-kv-sink@^0.2.1
-        version: '@jsr/kitsonk__logtape-kv-sink@0.2.1'
       '@libs/xml':
         specifier: npm:@jsr/libs__xml@^8.0.1
         version: '@jsr/libs__xml@8.0.1'
@@ -52,10 +43,13 @@ importers:
         version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       astro:
         specifier: ^7.5.2
-        version: 7.5.2(@deno/kv@0.14.2)(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+        version: 7.5.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
       daisyui:
         specifier: ^5.8.3
         version: 5.8.3
+      drizzle-orm:
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(zod@4.6.7)
       node-cron:
         specifier: ^4.6.0
         version: 4.6.0
@@ -75,6 +69,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      drizzle-kit:
+        specifier: 1.0.0-rc.6
+        version: 1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(zod@4.6.7))
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
@@ -432,41 +429,6 @@ packages:
   '@cyberalien/svg-utils@1.2.21':
     resolution: {integrity: sha512-exLnXg7+DfTRHD6Qm0SbWLXAICO0L4SdYevvY3irn3bU6zJ+WvIS6ogomE3T7EXE3krJjCpUKmkiRq4Mp/HoTw==}
 
-  '@deno/kv-darwin-arm64@0.14.2':
-    resolution: {integrity: sha512-C6bRpvNaDXpXxYBokg1+Q0/2hAX5AcGLv9Q6dRNKmUMzuVuDb4Oucd0Gtai78cZRVbc2r91s6iTar+XL75jK7A==}
-    engines: {node: '>= 18'}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@deno/kv-darwin-x64@0.14.2':
-    resolution: {integrity: sha512-rxJXEpO8qy6pqfymroyfYjH8inY5Wc5UuvgVmqXTx2hm+FAC9sM2Q9QFx5H4749FUQtVFwYCw51SYYABANhK6Q==}
-    engines: {node: '>= 18'}
-    cpu: [x64]
-    os: [darwin]
-
-  '@deno/kv-linux-arm64-gnu@0.14.2':
-    resolution: {integrity: sha512-C/fj/b3vXJv7ukf8eLT+8dWeMEDHm56/YXIcKlwef+m8j1t7lhwiS7G13goyp1pzl18YsiJhNv0REWcsQcGjpg==}
-    engines: {node: '>= 18'}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
-  '@deno/kv-linux-x64-gnu@0.14.2':
-    resolution: {integrity: sha512-xUwx37RP0/3JJiKn09jNvuXwWNM2y1mhprSH1qrkfCvCH6KVHDfNMhOOJDi7n/zKv7GZtM+9sE3YhbafOLeuYA==}
-    engines: {node: '>= 18'}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
-  '@deno/kv-win32-x64-msvc@0.14.2':
-    resolution: {integrity: sha512-q/UAYlrUKnm4sAK9RIQcuZGFzAY7K4/pCU2thLeBro4Oe6XX3S3G13/m19MmlxOYiC2KumZ3tGYStLMObM6/eQ==}
-    engines: {node: '>= 18'}
-    cpu: [x64]
-    os: [win32]
-
-  '@deno/kv@0.14.2':
-    resolution: {integrity: sha512-yEb3bVCx5/qoj58tcWrRhX3uJgT66XliUbJflCPMD8IaUUEm39GV0LZHV5+BVoRCw0tcdyW43D9V1nxCekRRwQ==}
-
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
 
@@ -686,32 +648,14 @@ packages:
   '@jsr/blaze__human-readable-timestamp@1.0.0':
     resolution: {integrity: sha512-LJHTfgDpknQfhWWihx9Jz8uXuCfCxqAqYWxO166F/V87h8Wh8SrPDm0EhAG15LZgfAk/dbbkmJe1zrUJAXvHRw==, tarball: https://npm.jsr.io/~/11/@jsr/blaze__human-readable-timestamp/1.0.0.tgz}
 
-  '@jsr/deno__kv-utils@0.1.4':
-    resolution: {integrity: sha512-TRkTwrcqZtXiw/Gr0kJvnYRC4fWHwONqAhMsCNJftmJoqCospfP1r4qFtJ7EAUoSgEnJlYvdj030+qyXyUxRXA==, tarball: https://npm.jsr.io/~/11/@jsr/deno__kv-utils/0.1.4.tgz}
-
-  '@jsr/kitsonk__kv-toolbox@0.31.0':
-    resolution: {integrity: sha512-nnp/ij1Vbees3TlV2sj9/p4rGwjhQ0ZTKBT4c0iE0S3vPCs2u2/q29g9id2tk8I4+2Q4oE145uMSeocOND2Llw==, tarball: https://npm.jsr.io/~/11/@jsr/kitsonk__kv-toolbox/0.31.0.tgz}
-
-  '@jsr/kitsonk__logtape-kv-sink@0.2.1':
-    resolution: {integrity: sha512-a21c1fnGjBwbALib/LXAv4+FyEb3w6AAXuUf4UnrFZ0CMpJgbkpqnFnoNVdOLcttIUk1I0NiWCQzWd6lhhBg8Q==, tarball: https://npm.jsr.io/~/11/@jsr/kitsonk__logtape-kv-sink/0.2.1.tgz}
-
   '@jsr/libs__xml@8.0.1':
     resolution: {integrity: sha512-XVw0+gZfc4zStGx3NDksjAsaUI24W2e9QkNq5jjVjsPe+UcJJcC3AxNxOoIUbGhDzrNQTMdMh28Ouu1mU5GDtA==, tarball: https://npm.jsr.io/~/11/@jsr/libs__xml/8.0.1.tgz}
-
-  '@jsr/logtape__logtape@2.4.3':
-    resolution: {integrity: sha512-A+wOjKBsWYb2pB8XUbKppwteVVzG7pA5HdbifzoFqNXIOWEVSAhumL+Js2kNP+MGMJdwKWkMdpuM7x0Q/mIflA==, tarball: https://npm.jsr.io/~/11/@jsr/logtape__logtape/2.4.3.tgz}
-
-  '@jsr/std__assert@1.0.19':
-    resolution: {integrity: sha512-pEj6RPkGbqlgRmyKwATp4cUs6+ijxtdrv3bq8v1d2I2CEcMEyPaO8cVKro61wGRDH4cNg8Zx6haztvK/9m7gkA==, tarball: https://npm.jsr.io/~/11/@jsr/std__assert/1.0.19.tgz}
 
   '@jsr/std__bytes@1.0.6':
     resolution: {integrity: sha512-St6yKggjFGhxS52IFLJWvkchRFbAKg2Xh8UxA4S1EGz7GJ2Ui+ssDDldj/w2c8vCxvl6qgR0HaYbKeFJNqujmA==, tarball: https://npm.jsr.io/~/11/@jsr/std__bytes/1.0.6.tgz}
 
   '@jsr/std__cli@1.0.32':
     resolution: {integrity: sha512-piaFso6urosCHGLkmy49pXXBJrW8zf1FlXXF4Zj0R2FGQdOGeoDDIfBejMzh+5W/GfJy3kbZGKqP8V2XHzZobQ==, tarball: https://npm.jsr.io/~/11/@jsr/std__cli/1.0.32.tgz}
-
-  '@jsr/std__crypto@1.1.0':
-    resolution: {integrity: sha512-3k5X+V01YqCgIu3tuvS6saFVUn39p+Xe0ITMigwyoDDZsRMUsZcyjwxJpyL6TZF7NFI5Do7alSsHQElZQH1OJg==, tarball: https://npm.jsr.io/~/11/@jsr/std__crypto/1.1.0.tgz}
 
   '@jsr/std__csv@1.0.6':
     resolution: {integrity: sha512-9n/SZzjolPQ907gUPksQU3EFURwRl4GA9V6MylA8hpSkpxhcj6J98zDpn9EmDqgE2A4L9MnlUvFhRpeWl+Y/ZQ==, tarball: https://npm.jsr.io/~/11/@jsr/std__csv/1.0.6.tgz}
@@ -1498,6 +1442,169 @@ packages:
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
+
+  drizzle-kit@1.0.0-rc.6:
+    resolution: {integrity: sha512-UNwJcuwG8Iw/5M/aKmmzaX61OQgX+gj87MIEZE4J/2pSDCnQJHjhFhmPq8YNHAHnY81bbGsqiWxlyiybDD1E/g==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+    peerDependencies:
+      drizzle-orm: '>=1.0.0-rc.5'
+      oxc-parser: ^0.157.0
+    peerDependenciesMeta:
+      drizzle-orm:
+        optional: true
+      oxc-parser:
+        optional: true
+
+  drizzle-orm@1.0.0-rc.6:
+    resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@aws-sdk/client-rds-data': '>=3'
+      '@aws/aurora-dsql-node-postgres-connector': '>=0.1.9'
+      '@aws/aurora-dsql-postgresjs-connector': '>=0.3.0'
+      '@cloudflare/workers-types': '>=4'
+      '@effect/sql-d1': '>=4.0.0'
+      '@effect/sql-libsql': '>=4.0.0'
+      '@effect/sql-mysql2': '>=4.0.0'
+      '@effect/sql-pg': '>=4.0.0'
+      '@effect/sql-pglite': '>=4.0.0'
+      '@effect/sql-sqlite-bun': '>=4.0.0'
+      '@effect/sql-sqlite-do': '>=4.0.0'
+      '@effect/sql-sqlite-node': '>=4.0.0'
+      '@effect/sql-sqlite-wasm': '>=4.0.0'
+      '@electric-sql/pglite': '>=0.2.0'
+      '@libsql/client': '>=0.10.0'
+      '@libsql/client-wasm': '>=0.10.0'
+      '@neondatabase/serverless': '>=0.10.0'
+      '@op-engineering/op-sqlite': '>=17'
+      '@opentelemetry/api': ^1.4.1
+      '@planetscale/database': '>=1.13'
+      '@sinclair/typebox': '>=0.34.8'
+      '@sqlitecloud/drivers': '>=1.0.653'
+      '@tidbcloud/serverless': '*'
+      '@tursodatabase/database': '>=0.7.1'
+      '@tursodatabase/database-common': '>=0.7.1'
+      '@tursodatabase/database-wasm': '>=0.7.1'
+      '@tursodatabase/serverless': '>=1.4.0'
+      '@tursodatabase/sync': '>=0.7.1'
+      '@types/better-sqlite3': '*'
+      '@types/mssql': '>=9.1.11'
+      '@types/pg': '*'
+      '@types/sql.js': '*'
+      '@vercel/postgres': '>=0.8.0'
+      '@xata.io/client': '*'
+      arktype: '>=2.0.0'
+      better-sqlite3: '>=9.3.0'
+      bun-types: '*'
+      effect: '>=4.0.0'
+      expo-sqlite: '>=14.0.0'
+      mssql: '>=11.0.1'
+      mysql2: '>=2'
+      pg: '>=8'
+      postgres: '>=3'
+      sql.js: '>=1'
+      sqlite3: '>=5'
+      typebox: '>=1.2.0'
+      valibot: '>=1.0.0-beta.7'
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@aws-sdk/client-rds-data':
+        optional: true
+      '@aws/aurora-dsql-node-postgres-connector':
+        optional: true
+      '@aws/aurora-dsql-postgresjs-connector':
+        optional: true
+      '@cloudflare/workers-types':
+        optional: true
+      '@effect/sql-d1':
+        optional: true
+      '@effect/sql-libsql':
+        optional: true
+      '@effect/sql-mysql2':
+        optional: true
+      '@effect/sql-pg':
+        optional: true
+      '@effect/sql-pglite':
+        optional: true
+      '@effect/sql-sqlite-bun':
+        optional: true
+      '@effect/sql-sqlite-do':
+        optional: true
+      '@effect/sql-sqlite-node':
+        optional: true
+      '@effect/sql-sqlite-wasm':
+        optional: true
+      '@electric-sql/pglite':
+        optional: true
+      '@libsql/client':
+        optional: true
+      '@libsql/client-wasm':
+        optional: true
+      '@neondatabase/serverless':
+        optional: true
+      '@op-engineering/op-sqlite':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@planetscale/database':
+        optional: true
+      '@sinclair/typebox':
+        optional: true
+      '@sqlitecloud/drivers':
+        optional: true
+      '@tidbcloud/serverless':
+        optional: true
+      '@tursodatabase/database':
+        optional: true
+      '@tursodatabase/database-common':
+        optional: true
+      '@tursodatabase/database-wasm':
+        optional: true
+      '@tursodatabase/serverless':
+        optional: true
+      '@tursodatabase/sync':
+        optional: true
+      '@types/better-sqlite3':
+        optional: true
+      '@types/mssql':
+        optional: true
+      '@types/pg':
+        optional: true
+      '@types/sql.js':
+        optional: true
+      '@vercel/postgres':
+        optional: true
+      '@xata.io/client':
+        optional: true
+      arktype:
+        optional: true
+      better-sqlite3:
+        optional: true
+      bun-types:
+        optional: true
+      effect:
+        optional: true
+      expo-sqlite:
+        optional: true
+      mssql:
+        optional: true
+      mysql2:
+        optional: true
+      pg:
+        optional: true
+      postgres:
+        optional: true
+      sql.js:
+        optional: true
+      sqlite3:
+        optional: true
+      typebox:
+        optional: true
+      valibot:
+        optional: true
+      zod:
+        optional: true
 
   dset@3.1.4:
     resolution: {integrity: sha512-2QF/g9/zTaPDc3BjNcVTGoBbXBgYfMTTceLaYcFJ/W9kggFUkhxD/hMEeuLKbugyef9SqAx8cpgwlIP/jinUTA==}
@@ -2421,10 +2528,10 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/node@11.2.1(astro@7.5.2(@deno/kv@0.14.2)(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
+  '@astrojs/node@11.2.1(astro@7.5.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
-      astro: 7.5.2(@deno/kv@0.14.2)(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+      astro: 7.5.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
       send: 1.2.1
     transitivePeerDependencies:
       - supports-color
@@ -2710,29 +2817,6 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@deno/kv-darwin-arm64@0.14.2':
-    optional: true
-
-  '@deno/kv-darwin-x64@0.14.2':
-    optional: true
-
-  '@deno/kv-linux-arm64-gnu@0.14.2':
-    optional: true
-
-  '@deno/kv-linux-x64-gnu@0.14.2':
-    optional: true
-
-  '@deno/kv-win32-x64-msvc@0.14.2':
-    optional: true
-
-  '@deno/kv@0.14.2':
-    optionalDependencies:
-      '@deno/kv-darwin-arm64': 0.14.2
-      '@deno/kv-darwin-x64': 0.14.2
-      '@deno/kv-linux-arm64-gnu': 0.14.2
-      '@deno/kv-linux-x64-gnu': 0.14.2
-      '@deno/kv-win32-x64-msvc': 0.14.2
-
   '@emnapi/core@1.11.1':
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
@@ -2927,34 +3011,9 @@ snapshots:
 
   '@jsr/blaze__human-readable-timestamp@1.0.0': {}
 
-  '@jsr/deno__kv-utils@0.1.4':
-    dependencies:
-      '@jsr/std__bytes': 1.0.6
-      '@jsr/std__encoding': 1.0.11
-
-  '@jsr/kitsonk__kv-toolbox@0.31.0':
-    dependencies:
-      '@jsr/deno__kv-utils': 0.1.4
-      '@jsr/std__assert': 1.0.19
-      '@jsr/std__bytes': 1.0.6
-      '@jsr/std__crypto': 1.1.0
-      '@jsr/std__encoding': 1.0.11
-      '@jsr/std__media-types': 1.1.0
-
-  '@jsr/kitsonk__logtape-kv-sink@0.2.1':
-    dependencies:
-      '@jsr/kitsonk__kv-toolbox': 0.31.0
-      '@jsr/logtape__logtape': 2.4.3
-
   '@jsr/libs__xml@8.0.1':
     dependencies:
       '@jsr/std__xml': 0.2.0
-
-  '@jsr/logtape__logtape@2.4.3': {}
-
-  '@jsr/std__assert@1.0.19':
-    dependencies:
-      '@jsr/std__internal': 1.0.14
 
   '@jsr/std__bytes@1.0.6': {}
 
@@ -2962,8 +3021,6 @@ snapshots:
     dependencies:
       '@jsr/std__fmt': 1.0.10
       '@jsr/std__internal': 1.0.14
-
-  '@jsr/std__crypto@1.1.0': {}
 
   '@jsr/std__csv@1.0.6':
     dependencies:
@@ -3424,7 +3481,7 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  astro@7.5.2(@deno/kv@0.14.2)(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1):
+  astro@7.5.2(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.6.0
       '@astrojs/internal-helpers': 0.14.0
@@ -3472,7 +3529,7 @@ snapshots:
       tinyps: 0.5.2
       ultrahtml: 1.7.0
       unifont: 1.1.0
-      unstorage: 1.17.6(@deno/kv@0.14.2)
+      unstorage: 1.17.6
       verkit: 0.5.0
       vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
@@ -3643,6 +3700,14 @@ snapshots:
       dom-serializer: 2.0.0
       domelementtype: 2.3.0
       domhandler: 5.0.3
+
+  drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(zod@4.6.7)):
+    optionalDependencies:
+      drizzle-orm: 1.0.0-rc.6(zod@4.6.7)
+
+  drizzle-orm@1.0.0-rc.6(zod@4.6.7):
+    optionalDependencies:
+      zod: 4.6.7
 
   dset@3.1.4: {}
 
@@ -4295,7 +4360,7 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  unstorage@1.17.6(@deno/kv@0.14.2):
+  unstorage@1.17.6:
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -4305,8 +4370,6 @@ snapshots:
       node-fetch-native: 1.6.7
       ofetch: 1.5.1
       ufo: 1.6.4
-    optionalDependencies:
-      '@deno/kv': 0.14.2
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:

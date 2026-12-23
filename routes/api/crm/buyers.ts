@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { getBuyerIndex } from "@/utils/kv.ts";
+import { getBuyerIndex } from "@/utils/db/customers.ts";
 
 export async function GET({ url }: APIContext): Promise<Response> {
   const q = url.searchParams.get("q")?.trim() ?? "";

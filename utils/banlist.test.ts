@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
 import {
   _resetBanlistConfigForTesting,
@@ -6,7 +7,8 @@ import {
   isBanned,
   recordUnauth,
 } from "@/utils/banlist.ts";
-import { kv } from "@/utils/kv.ts";
+import { db, pruneExpired } from "@/utils/db.ts";
+import { banCounters, bans } from "@/utils/db/schema.ts";
 
 const ENV_KEYS = [
   "BANLIST_THRESHOLD",
@@ -126,18 +128,36 @@ test("banlist: in-memory cache reflects a fresh ban without re-reading KV", asyn
   expect(await isBanned("203.0.113.9")).toEqual(false);
 });
 
-test("banlist: cache is invalidated when the underlying KV entry is removed", async () => {
+test("banlist: cache is invalidated when the database is reset", async () => {
   await freshState();
   setEnv({ BANLIST_THRESHOLD: "1", BANLIST_WINDOW_MS: "60000" });
   await recordUnauth("203.0.113.10");
   expect(await isBanned("203.0.113.10")).toEqual(true);
-  // Manually wipe KV.
-  const db = await kv();
-  await db.delete(["banlist", "203.0.113.10"]);
-  // The negative cache TTL is 30s — clear it so we actually re-read KV.
   await _resetBanlistForTesting();
   // After reset, the IP is no longer banned.
   expect(await isBanned("203.0.113.10")).toEqual(false);
+});
+
+test("banlist: expired ban and counter rows are pruned from the database", async () => {
+  await freshState();
+  setEnv({ BANLIST_THRESHOLD: "1", BANLIST_WINDOW_MS: "60000", BANLIST_TTL_MS: "60000" });
+  const ip = "203.0.113.11";
+  await recordUnauth(ip);
+  db()
+    .update(bans)
+    .set({ expiresAt: Date.now() - 1000 })
+    .where(eq(bans.ip, ip))
+    .run();
+  db()
+    .update(banCounters)
+    .set({ expiresAt: Date.now() - 1000 })
+    .where(eq(banCounters.ip, ip))
+    .run();
+
+  pruneExpired();
+
+  expect(db().select().from(bans).where(eq(bans.ip, ip)).get()).toBeUndefined();
+  expect(db().select().from(banCounters).where(eq(banCounters.ip, ip)).get()).toBeUndefined();
 });
 
 test("getClientIp: returns null when no clientAddress is available and forwarded headers are off", () => {

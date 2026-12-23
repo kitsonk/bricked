@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { saveShipListAddress } from "@/utils/kv.ts";
+import { saveShipListAddress } from "@/utils/db/shipping.ts";
 import type { AusPostAddress } from "@/utils/types.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {

@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { listDriveThruTemplates, saveDriveThruTemplate } from "@/utils/kv.ts";
+import { listDriveThruTemplates, saveDriveThruTemplate } from "@/utils/db/driveThru.ts";
 import type { DriveThruTemplate } from "@/utils/types.ts";
 
 export async function GET(): Promise<Response> {

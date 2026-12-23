@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials, getCustomer } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getCustomer } from "@/utils/db/customers.ts";
 import { patchOrdersShipping } from "@/utils/orders.ts";
 import type { BLOrder, PickListItem, PickListOrder } from "@/utils/types.ts";
 import { decodeHtml } from "@/utils/html.ts";

@@ -1,6 +1,6 @@
 import type { APIContext } from "astro";
 import { parse } from "@libs/xml";
-import { getColor } from "@/utils/kv.ts";
+import { getColor } from "@/utils/db/catalog.ts";
 import type { ImportedItem, ImportedItemCondition, ImportedItemType } from "@/utils/types.ts";
 
 /** Refuse pathologically large uploads before buffering them into memory. */

@@ -1,5 +1,5 @@
 import type { BLOrder } from "@/utils/types.ts";
-import { getShippingOverride } from "@/utils/kv.ts";
+import { getShippingOverride } from "@/utils/db/shipping.ts";
 
 /**
  * Apply a locally-stored shipping method override to a single order.

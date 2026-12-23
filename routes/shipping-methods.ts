@@ -1,5 +1,5 @@
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
 import { getShippingMethodsWithEnrichment } from "@/utils/shipping-methods.ts";
 import type { ShippingMethod } from "@/utils/types.ts";
 import { getLogger } from "@/utils/log.ts";

@@ -1,6 +1,6 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {
   const creds = getCredentials();

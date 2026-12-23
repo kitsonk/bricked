@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { computeBackoffDelay, isBricklinkAjaxCoolingDown, noteBricklinkAjaxThrottle } from "@/utils/bricklinkAjax.ts";
-import { isMarketplaceCacheFresh } from "@/utils/kv.ts";
+import { isMarketplaceCacheFresh } from "@/utils/db/cache.ts";
 
 // ---------------------------------------------------------------------------
 // computeBackoffDelay

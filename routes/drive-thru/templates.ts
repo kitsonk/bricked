@@ -1,4 +1,4 @@
-import { listDriveThruTemplates } from "@/utils/kv.ts";
+import { listDriveThruTemplates } from "@/utils/db/driveThru.ts";
 import type { DriveThruTemplate } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

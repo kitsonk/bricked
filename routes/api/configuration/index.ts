@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { getSenderAddress, saveSenderAddress } from "@/utils/kv.ts";
+import { getSenderAddress, saveSenderAddress } from "@/utils/db/config.ts";
 import type { AusPostAddress } from "@/utils/types.ts";
 
 export async function GET(): Promise<Response> {

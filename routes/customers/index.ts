@@ -1,5 +1,6 @@
 import type { APIContext } from "astro";
-import { getCredentials, getCrmMeta, getCustomer, listCustomers } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getCrmMeta, getCustomer, listCustomers } from "@/utils/db/customers.ts";
 import type { Customer } from "@/utils/types.ts";
 import type { PageResult } from "@/routes/pageResult.ts";
 

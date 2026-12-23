@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { saveShippingMethodEnrichment } from "@/utils/kv.ts";
+import { saveShippingMethodEnrichment } from "@/utils/db/shipping.ts";
 import type { ShippingMethodEnrichment } from "@/utils/types.ts";
 
 export async function PUT({ request, params }: APIContext): Promise<Response> {

@@ -5,7 +5,7 @@ import {
   getShippingMethodsCache,
   listShippingMethodEnrichments,
   saveShippingMethodsCache,
-} from "@/utils/kv.ts";
+} from "@/utils/db/shipping.ts";
 import { getLogger } from "@/utils/log.ts";
 
 const logger = getLogger(["bricked", "shipping-methods"]);

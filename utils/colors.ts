@@ -1,5 +1,6 @@
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials, saveColor, saveColorsMeta } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { saveColor, saveColorsMeta } from "@/utils/db/catalog.ts";
 
 export async function refreshColors(): Promise<number> {
   const creds = getCredentials();

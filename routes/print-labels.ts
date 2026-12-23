@@ -1,6 +1,8 @@
 import type { APIContext } from "astro";
 import { BricklinkClient } from "@/utils/bricklink.ts";
-import { getCredentials, getSenderAddress, getShipListAddress } from "@/utils/kv.ts";
+import { getCredentials } from "@/utils/credentials.ts";
+import { getSenderAddress } from "@/utils/db/config.ts";
+import { getShipListAddress } from "@/utils/db/shipping.ts";
 import type { AusPostAddress, BLOrder } from "@/utils/types.ts";
 import { patchOrdersShipping } from "@/utils/orders.ts";
 import type { PageResult } from "@/routes/pageResult.ts";

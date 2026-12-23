@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { getDefaultTemplateId, setDefaultTemplateId } from "@/utils/kv.ts";
+import { getDefaultTemplateId, setDefaultTemplateId } from "@/utils/db/driveThru.ts";
 
 export async function GET(): Promise<Response> {
   const id = await getDefaultTemplateId();
